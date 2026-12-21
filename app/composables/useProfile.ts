@@ -6,6 +6,7 @@ function friendly(err: unknown): Error {
   const code = (err as { code?: string }).code;
   if (code === '23505') return new Error('That username is already taken.');
   if (code === '23514') return new Error('Usernames are 3 to 30 lowercase letters, numbers or dashes.');
+  if (code === '42501') return new Error('We could not save your profile just now. Please try again.');
   return err instanceof Error ? err : new Error(String(err));
 }
 
@@ -21,8 +22,10 @@ export function useProfile() {
 
   async function create(username: string, displayName: string) {
     try {
-      profile.value = unwrap<Profile>(
-        await client.from('profiles').insert({ username: username.trim().toLowerCase(), display_name: displayName.trim() }).select().single(),
+      profile.value = await retryOnColdStart(async () =>
+        unwrap<Profile>(
+          await client.from('profiles').insert({ username: username.trim().toLowerCase(), display_name: displayName.trim() }).select().single(),
+        ),
       );
       loaded.value = true;
     } catch (err) {

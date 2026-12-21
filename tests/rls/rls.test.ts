@@ -11,7 +11,7 @@ beforeAll(async () => {
   aId = userIdOf(ta); bId = userIdOf(tb);
   a = api(ta); b = api(tb); anon = api(null);
 
-  // A brand-new Neon Auth key set can take a moment to reach the Data API: the very first call may be refused.
+  // The first Data API write after the database has been idle is refused with 42501 even for a valid JWT (see retryOnColdStart in app/utils/unwrap.ts); this test posts raw, so it retries itself.
   let first = await post(a, 'profiles', { username: `rls-a-${Date.now()}`, display_name: 'A' });
   for (let i = 0; i < 5 && (first.status === 401 || first.status === 403); i++) {
     await new Promise((r) => setTimeout(r, 1500));
