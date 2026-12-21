@@ -9,11 +9,16 @@ export function useDocuments() {
     },
     async add(entryId: string, file: File): Promise<EntryDocument> {
       const { key } = await upload('document', entryId, file);
-      return unwrap(
-        await client.from('entry_documents')
-          .insert({ entry_id: entryId, r2_key: key, filename: file.name, mime: file.type, size_bytes: file.size })
-          .select().single(),
-      );
+      try {
+        return unwrap(
+          await client.from('entry_documents')
+            .insert({ entry_id: entryId, r2_key: key, filename: file.name, mime: file.type, size_bytes: file.size })
+            .select().single(),
+        );
+      } catch (e) {
+        await removeObject(key).catch(() => {}); // best effort: do not leave the uploaded object orphaned
+        throw e;
+      }
     },
     async remove(doc: EntryDocument): Promise<void> {
       unwrap(await client.from('entry_documents').delete().eq('id', doc.id));

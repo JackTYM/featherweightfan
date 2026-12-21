@@ -51,3 +51,10 @@ export function isOwnedKey(userId: string, key: string): boolean {
   if (!isUuid(userId) || !key.startsWith(`${userId}/`)) return false;
   return OWNED_KEY_TAIL.test(key.slice(userId.length + 1));
 }
+
+/** The object key of a user's own avatar given its public URL, or null when the URL is not one of ours (other host, other user, not an avatar). */
+export function ownedAvatarKey(userId: string, url: string | null | undefined, publicBase: string): string | null {
+  if (!url || !publicBase || !url.startsWith(`${publicBase}/`)) return null;
+  const key = url.slice(publicBase.length + 1);
+  return key.startsWith(`${userId}/avatar/`) && isOwnedKey(userId, key) ? key : null;
+}

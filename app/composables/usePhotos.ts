@@ -6,7 +6,12 @@ export function usePhotos() {
   return {
     async add(entryId: string, file: File, sortOrder: number): Promise<EntryPhoto> {
       const { key } = await upload('photo', entryId, file);
-      return unwrap(await client.from('entry_photos').insert({ entry_id: entryId, r2_key: key, sort_order: sortOrder }).select().single());
+      try {
+        return unwrap(await client.from('entry_photos').insert({ entry_id: entryId, r2_key: key, sort_order: sortOrder }).select().single());
+      } catch (e) {
+        await removeObject(key).catch(() => {}); // best effort: do not leave the uploaded object orphaned
+        throw e;
+      }
     },
     async remove(photo: EntryPhoto): Promise<void> {
       unwrap(await client.from('entry_photos').delete().eq('id', photo.id));

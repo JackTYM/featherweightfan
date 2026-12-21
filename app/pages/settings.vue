@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { ownedAvatarKey } from '#shared/uploads';
+
 useSeoMeta({ title: 'Settings · FeatherweightFan.com' });
 const toast = useToast();
 const { session, signOut } = useAuth();
 const { profile, create, update, reset } = useProfile();
-const { upload } = useR2Upload();
+const { upload, removeObject } = useR2Upload();
 const setup = computed(() => !profile.value);
 const form = reactive({
   username: profile.value?.username ?? '',
@@ -43,9 +45,18 @@ async function onAvatar(ev: Event) {
   if (!file || uploadingAvatar.value) return;
   uploadingAvatar.value = true;
   try {
-    const { publicUrl } = await upload('avatar', null, file);
-    await update({ avatar_url: publicUrl });
+    const previousUrl = profile.value?.avatar_url;
+    const { publicUrl, key } = await upload('avatar', null, file);
+    try {
+      await update({ avatar_url: publicUrl });
+    } catch (e) {
+      await removeObject(key).catch(() => {}); // best effort: the new object is unreferenced
+      throw e;
+    }
     toast.info('Avatar updated');
+    // Best effort: drop the replaced avatar, but only if it is one of ours.
+    const oldKey = ownedAvatarKey(String(profile.value?.id), previousUrl, useRuntimeConfig().public.r2PublicBaseUrl as string);
+    if (oldKey && oldKey !== key) await removeObject(oldKey).catch(() => {});
   } catch (e) {
     toast.error(errorMessage(e));
   } finally {

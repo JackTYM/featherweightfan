@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateUpload, objectKey, isOwnedKey, sanitizeFilename, HEIC_MESSAGE, MAX_PHOTO_BYTES, MAX_DOCUMENT_BYTES } from '../../shared/uploads';
+import { validateUpload, objectKey, isOwnedKey, ownedAvatarKey, sanitizeFilename, HEIC_MESSAGE, MAX_PHOTO_BYTES, MAX_DOCUMENT_BYTES } from '../../shared/uploads';
 
 describe('validateUpload', () => {
   it('rejects HEIC by type or extension with the convert message', () => {
@@ -70,5 +70,22 @@ describe('object keys', () => {
   });
   it('rejects a non-uuid user id', () => {
     expect(isOwnedKey('a', `a/avatar/${id}-f.jpg`)).toBe(false);
+  });
+});
+describe('ownedAvatarKey', () => {
+  const user = '11111111-1111-1111-1111-111111111111';
+  const other = '33333333-3333-3333-3333-333333333333';
+  const id = '44444444-4444-4444-4444-444444444444';
+  const base = 'https://image.featherweightfan.com';
+  it('returns the key for the user\'s own avatar URL', () => {
+    expect(ownedAvatarKey(user, `${base}/${user}/avatar/${id}-me.png`, base)).toBe(`${user}/avatar/${id}-me.png`);
+  });
+  it('returns null for foreign hosts, other users, non-avatar keys and empty values', () => {
+    expect(ownedAvatarKey(user, `https://evil.example/${user}/avatar/${id}-me.png`, base)).toBeNull();
+    expect(ownedAvatarKey(user, `${base}/${other}/avatar/${id}-me.png`, base)).toBeNull();
+    expect(ownedAvatarKey(user, `${base}/${user}/22222222-2222-2222-2222-222222222222/${id}-x.png`, base)).toBeNull();
+    expect(ownedAvatarKey(user, `${base}/cdn-cgi/image/width=64/${user}/avatar/${id}-me.png`, base)).toBeNull();
+    expect(ownedAvatarKey(user, null, base)).toBeNull();
+    expect(ownedAvatarKey(user, `${base}/${user}/avatar/${id}-me.png`, '')).toBeNull();
   });
 });
