@@ -13,6 +13,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return isPublic ? undefined : navigateTo({ path: '/login', query: { next: to.fullPath } });
   }
 
+  // Signed-in visitors are sent on from pages/index.vue after hydration, so the landing page hydrates like SSR.
+  if (to.path === '/') return;
+
   const { profile, loaded, load } = useProfile();
   if (!loaded.value) {
     try {
@@ -23,6 +26,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
   }
   if (!profile.value && to.path !== '/settings') return navigateTo('/settings?setup=1');
-  if (to.path === '/' || to.path === '/login' || to.path === '/register') return navigateTo('/collection');
+  if (to.path === '/login' || to.path === '/register') return navigateTo('/collection');
   if (to.path.startsWith('/admin') && profile.value?.role !== 'admin') return navigateTo('/collection');
 });

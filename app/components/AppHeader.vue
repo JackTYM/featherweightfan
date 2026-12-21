@@ -1,6 +1,10 @@
 <script setup lang="ts">
-const { isLoggedIn } = useAuth();
+const { isLoggedIn: sessionKnown } = useAuth();
 const { profile, isAdmin } = useProfile();
+// SSR has no session, so the first client render must be logged-out too; switch after mount.
+const mounted = ref(false);
+onMounted(() => { mounted.value = true; });
+const isLoggedIn = computed(() => mounted.value && sessionKnown.value);
 const route = useRoute();
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '');
 
@@ -10,7 +14,7 @@ const initials = computed(() =>
 
 function search() {
   const query = q.value.trim() ? { q: q.value.trim() } : {};
-  navigateTo({ path: isLoggedIn.value ? '/collection' : '/parts', query });
+  navigateTo({ path: sessionKnown.value ? '/collection' : '/parts', query });
 }
 </script>
 

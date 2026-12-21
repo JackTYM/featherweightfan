@@ -7,6 +7,10 @@ useSeoMeta({
   ogTitle: 'FeatherweightFan.com',
   ogDescription: 'A home for Singer Featherweight collectors.',
 });
+const { isLoggedIn } = useAuth();
+onMounted(() => {
+  if (isLoggedIn.value) navigateTo('/collection', { replace: true });
+});
 const { data } = await useFetch<{ items: PartSummary[]; total: number }>('/api/public/parts', { query: { limit: 6 } });
 </script>
 
