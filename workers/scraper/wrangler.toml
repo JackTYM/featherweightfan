@@ -1,4 +1,5 @@
 name = "featherweightfan-scraper"
+account_id = "b02f8af4ff36e6fa9e028952a9f38043"
 main = "src/index.ts"
 compatibility_date = "2025-07-15"
 compatibility_flags = ["nodejs_compat"]
