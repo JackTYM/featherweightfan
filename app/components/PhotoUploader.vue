@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextSortOrder } from '#shared/ordering';
 import type { EntryPhoto } from '#shared/types';
 
 const props = defineProps<{ entryId: string; initial: EntryPhoto[] }>();
@@ -16,7 +17,7 @@ async function onFiles(ev: Event) {
   busy.value = true;
   for (const file of files) {
     try {
-      photos.value.push(await add(props.entryId, file, photos.value.length));
+      photos.value.push(await add(props.entryId, file, nextSortOrder(photos.value)));
     } catch (e) {
       toast.error(`${file.name}: ${errorMessage(e)}`);
     }
@@ -27,12 +28,14 @@ async function onFiles(ev: Event) {
 async function move(i: number, dir: -1 | 1) {
   const j = i + dir;
   if (j < 0 || j >= photos.value.length) return;
-  const next = [...photos.value];
+  const previous = photos.value;
+  const next = [...previous];
   [next[i], next[j]] = [next[j]!, next[i]!];
   photos.value = next;
   try {
     await reorder(next);
   } catch (e) {
+    photos.value = previous; // the saved order is unknown after a partial failure; show what we last knew
     toast.error(errorMessage(e));
   }
 }

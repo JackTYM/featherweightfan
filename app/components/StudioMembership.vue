@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextSortOrder } from '#shared/ordering';
 import type { StudioCollection } from '#shared/types';
 
 const props = defineProps<{ entryId: string; initial: string[] }>();
@@ -18,7 +19,7 @@ onMounted(async () => {
 async function toggle(c: StudioCollection, checked: boolean) {
   try {
     if (checked) {
-      await studio.addEntry(c.id, props.entryId, c.studio_collection_entries.length);
+      await studio.addEntry(c.id, props.entryId, nextSortOrder(c.studio_collection_entries));
       member.value = new Set([...member.value, c.id]);
     } else {
       await studio.removeEntry(c.id, props.entryId);

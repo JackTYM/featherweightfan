@@ -11,10 +11,10 @@ export function useEntries() {
 
   return {
     async list(): Promise<EntryWithRelations[]> {
-      return unwrap(await client.from('entries').select(ENTRY_SELECT).order('created_at', { ascending: false }));
+      return unwrap(await client.from('entries').select(ENTRY_SELECT).order('created_at', { ascending: false }).order('sort_order', { referencedTable: 'entry_photos' }));
     },
     async get(id: string): Promise<EntryWithRelations> {
-      return unwrap(await client.from('entries').select(ENTRY_SELECT).eq('id', id).single());
+      return unwrap(await client.from('entries').select(ENTRY_SELECT).eq('id', id).order('sort_order', { referencedTable: 'entry_photos' }).single());
     },
     async options(): Promise<EntryOption[]> {
       return unwrap(await client.from('entries').select('id,name,part_number').order('name'));

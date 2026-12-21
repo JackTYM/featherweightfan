@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextSortOrder } from '#shared/ordering';
 import type { EntryWithRelations, StudioCollection } from '#shared/types';
 
 const route = useRoute();
@@ -54,7 +55,7 @@ async function save() {
 async function add() {
   if (!toAdd.value) return;
   try {
-    await studio.addEntry(id, toAdd.value, members.value.length);
+    await studio.addEntry(id, toAdd.value, nextSortOrder(collection.value?.studio_collection_entries ?? []));
     setMembers([...members.value.map((m) => m.id), toAdd.value]);
     toAdd.value = '';
   } catch (e) {
@@ -66,11 +67,13 @@ async function move(i: number, dir: -1 | 1) {
   const ids = members.value.map((m) => m.id);
   const j = i + dir;
   if (j < 0 || j >= ids.length) return;
+  const previous = [...ids];
   [ids[i], ids[j]] = [ids[j]!, ids[i]!];
   setMembers(ids);
   try {
     await studio.reorder(id, ids);
   } catch (e) {
+    setMembers(previous);
     toast.error(errorMessage(e));
   }
 }
