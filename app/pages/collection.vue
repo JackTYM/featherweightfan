@@ -6,8 +6,8 @@ import type { EntryWithRelations } from '#shared/types';
 useSeoMeta({ title: 'My Collection · FeatherweightFan.com' });
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const { list } = useEntries();
+const { loadError, handleLoadError } = useLoadError();
 
 const entries = ref<EntryWithRelations[]>([]);
 const loading = ref(true);
@@ -33,15 +33,18 @@ const TIDY_LABELS: Record<TidyFilter, string> = {
   'no-collection': 'not in any collection yet',
 };
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadError.value = null;
   try {
     entries.value = await list();
   } catch (e) {
-    toast.error(errorMessage(e));
+    await handleLoadError(e);
   } finally {
     loading.value = false;
   }
-});
+}
+onMounted(load);
 </script>
 
 <template>
@@ -69,6 +72,7 @@ onMounted(async () => {
         </p>
       </div>
       <p v-if="loading" class="muted">Loading your collection…</p>
+      <LoadError v-else-if="loadError" what="collection" :message="loadError" @retry="load" />
       <div v-else-if="entries.length === 0" class="panel empty stack">
         <h2 class="serif">Your catalogue is empty</h2>
         <p>Add your first attachment, or start from the <NuxtLink to="/parts">parts database</NuxtLink>.</p>

@@ -10,16 +10,20 @@ const collections = ref<StudioCollection[]>([]);
 const entries = ref<EntryWithRelations[]>([]);
 const form = reactive({ name: '', description: '' });
 const loading = ref(true);
+const { loadError, handleLoadError } = useLoadError();
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadError.value = null;
   try {
     [collections.value, entries.value] = await Promise.all([studio.list(), listEntries()]);
   } catch (e) {
-    toast.error(errorMessage(e));
+    await handleLoadError(e);
   } finally {
     loading.value = false;
   }
-});
+}
+onMounted(load);
 
 function coverKey(c: StudioCollection): string | null {
   const first = [...c.studio_collection_entries].sort((a, b) => a.sort_order - b.sort_order)[0];
@@ -51,6 +55,7 @@ async function createOne() {
       <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit">Create collection</button></div>
     </form>
     <p v-if="loading" class="muted">Loading…</p>
+    <LoadError v-else-if="loadError" what="collections" :message="loadError" @retry="load" />
     <p v-else-if="!collections.length" class="muted">No collections yet. Create your first above.</p>
     <div v-else class="grid">
       <NuxtLink v-for="c in collections" :key="c.id" :to="`/studio/${c.id}`" class="coll">

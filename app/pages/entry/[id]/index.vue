@@ -2,23 +2,27 @@
 import type { EntryWithRelations } from '#shared/types';
 
 const route = useRoute();
-const toast = useToast();
 const id = String(route.params.id);
 const { get } = useEntries();
 const entry = ref<EntryWithRelations | null>(null);
 const loading = ref(true);
+const { loadError, handleLoadError } = useLoadError();
 const active = ref(0);
 useSeoMeta({ title: () => `${entry.value?.name ?? 'Entry'} · FeatherweightFan.com` });
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadError.value = null;
   try {
     entry.value = await get(id);
   } catch (e) {
-    toast.error(errorMessage(e));
+    // PGRST116: no such row (or not visible to this user); anything else is a failed read, not a missing entry.
+    if ((e as { code?: string }).code !== 'PGRST116') await handleLoadError(e);
   } finally {
     loading.value = false;
   }
-});
+}
+onMounted(load);
 
 const photos = computed(() => [...(entry.value?.entry_photos ?? [])].sort((a, b) => a.sort_order - b.sort_order));
 const facts = computed(() => {
@@ -39,6 +43,7 @@ const facts = computed(() => {
 
 <template>
   <p v-if="loading" class="muted">Loading…</p>
+  <LoadError v-else-if="loadError" what="entry" :message="loadError" @retry="load" />
   <p v-else-if="!entry" class="muted">This entry could not be found. <NuxtLink to="/collection">Back to your collection</NuxtLink></p>
   <article v-else class="entry stack">
     <div class="row head">

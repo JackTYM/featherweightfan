@@ -10,22 +10,37 @@ const { ensureLiveSession } = useSaveGuard();
 const PRIORITIES = [{ value: 1, label: 'High' }, { value: 2, label: 'Normal' }, { value: 3, label: 'Low' }] as const;
 
 const items = ref<WishlistItem[]>([]);
+const loading = ref(true);
+const { loadError, handleLoadError } = useLoadError();
 const form = reactive({ part_id: null as string | null, name: '', part_number: '', target_price: '' as number | '', priority: 2 as 1 | 2 | 3, notes: '' });
 
 function choose(p: Pick<Part, 'id' | 'name' | 'part_number'>) {
   Object.assign(form, { part_id: p.id, name: p.name, part_number: p.part_number ?? '' });
 }
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadError.value = null;
   try {
     items.value = await wishlist.list();
-    if (isUuid(route.query.part)) {
+  } catch (e) {
+    await handleLoadError(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(async () => {
+  const prefill = (async () => {
+    if (!isUuid(route.query.part)) return;
+    try {
       const { part } = await $fetch<{ part: Part }>(`/api/public/parts/${route.query.part}`);
       choose(part);
+    } catch (e) {
+      toast.error(errorMessage(e));
     }
-  } catch (e) {
-    toast.error(errorMessage(e));
-  }
+  })();
+  await Promise.all([load(), prefill]);
 });
 
 const sorted = computed(() => [...items.value].sort((a, b) => a.priority - b.priority || b.created_at.localeCompare(a.created_at)));
@@ -85,7 +100,9 @@ async function drop(item: WishlistItem) {
       <label class="field"><span>Notes</span><input v-model="form.notes" type="text" maxlength="2000"></label>
       <div><button class="btn btn-primary" type="submit">Add to wishlist</button></div>
     </form>
-    <p v-if="!sorted.length" class="muted">Nothing on your wishlist yet.</p>
+    <p v-if="loading" class="muted">Loading your wishlist…</p>
+    <LoadError v-else-if="loadError" what="wishlist" :message="loadError" @retry="load" />
+    <p v-else-if="!sorted.length" class="muted">Nothing on your wishlist yet.</p>
     <ul v-else class="wish">
       <li v-for="item in sorted" :key="item.id" class="panel">
         <div>

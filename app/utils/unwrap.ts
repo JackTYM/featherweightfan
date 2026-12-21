@@ -1,12 +1,20 @@
 /** Throws the Data API's real error message (and logs the full error) instead of returning it. */
-export function unwrap<T = any>(res: { data: unknown; error: { message?: string; code?: string } | null }): T {
+export function unwrap<T = any>(res: { data: unknown; error: { message?: string; code?: string } | null; status?: number }): T {
   if (res.error) {
     console.error('[data-api]', res.error);
-    const err = new Error(res.error.message || 'The database request failed.') as Error & { code?: string };
+    const err = new Error(res.error.message || 'The database request failed.') as Error & { code?: string; status?: number };
     err.code = res.error.code;
+    err.status = res.status;
     throw err;
   }
   return res.data as T;
+}
+
+/** True when a thrown value means "not signed in / token rejected": HTTP 401, PostgREST PGRST301/302, or the SDK's AuthRequiredError. */
+export function isAuthError(err: unknown): boolean {
+  const e = err as { status?: number; code?: string; message?: string } | null;
+  if (!e) return false;
+  return e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST302' || /AuthRequiredError|Authentication required/i.test(e.message ?? '');
 }
 
 /**

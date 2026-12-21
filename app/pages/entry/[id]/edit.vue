@@ -12,20 +12,25 @@ const entry = ref<EntryWithRelations | null>(null);
 const draft = reactive(emptyEntryDraft());
 const { restoreDraft, clearDraft, discardDraft, restored } = useFormDraft(`entry-edit-${id}`, draft);
 const loading = ref(true);
+const { loadError, handleLoadError } = useLoadError();
 const saving = ref(false);
 useSeoMeta({ title: () => `Edit ${entry.value?.name ?? 'entry'} · FeatherweightFan.com` });
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadError.value = null;
   try {
     entry.value = await get(id);
     Object.assign(draft, entryToDraft(entry.value));
     restoreDraft();
   } catch (e) {
-    toast.error(errorMessage(e));
+    // PGRST116: no such row (or not visible to this user); anything else is a failed read, not a missing entry.
+    if ((e as { code?: string }).code !== 'PGRST116') await handleLoadError(e);
   } finally {
     loading.value = false;
   }
-});
+}
+onMounted(load);
 
 async function save() {
   const problem = validateDraft(draft);
@@ -60,6 +65,7 @@ async function destroy() {
 
 <template>
   <p v-if="loading" class="muted">Loading…</p>
+  <LoadError v-else-if="loadError" what="entry" :message="loadError" @retry="load" />
   <p v-else-if="!entry" class="muted">This entry could not be found. <NuxtLink to="/collection">Back to your collection</NuxtLink></p>
   <div v-else class="entry-page stack">
     <div class="row head">
