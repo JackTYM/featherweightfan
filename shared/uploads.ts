@@ -1,0 +1,47 @@
+export type UploadKind = 'photo' | 'document' | 'avatar';
+export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar'];
+
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const DOCUMENT_TYPES = ['application/pdf', ...PHOTO_TYPES] as const;
+export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+
+export const HEIC_MESSAGE =
+  'iPhone HEIC photos are not supported yet. Please convert the photo to JPEG and upload it again ' +
+  '(on iPhone: Settings > Camera > Formats > Most Compatible).';
+
+const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
+export function isHeic(contentType: string, filename: string): boolean {
+  return /^image\/hei[cf]/i.test(contentType) || /\.hei[cf]$/i.test(filename);
+}
+
+/** Returns a user-facing problem, or null when the file is acceptable. */
+export function validateUpload(kind: UploadKind, contentType: string, size: number, filename: string): string | null {
+  if (isHeic(contentType, filename)) return HEIC_MESSAGE;
+  const allowed: readonly string[] = kind === 'document' ? DOCUMENT_TYPES : PHOTO_TYPES;
+  if (!allowed.includes(contentType)) {
+    return kind === 'document' ? 'Documents must be PDF, JPEG, PNG or WebP files.' : 'Photos must be JPEG, PNG or WebP files.';
+  }
+  if (!Number.isInteger(size) || size <= 0) return 'The file is empty.';
+  const max = kind === 'document' ? MAX_DOCUMENT_BYTES : MAX_PHOTO_BYTES;
+  if (size > max) return `That file is too large (limit ${mb(max)}).`;
+  return null;
+}
+
+/** Strips directories and unsafe characters so a filename can never add a path segment. */
+export function sanitizeFilename(filename: string): string {
+  const base = filename.split(/[/\\]/).pop() ?? '';
+  const cleaned = base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '');
+  return cleaned.slice(0, 200) || 'file';
+}
+
+export function objectKey(userId: string, kind: UploadKind, entryId: string | null, filename: string, id: string): string {
+  const name = `${id}-${sanitizeFilename(filename)}`;
+  return kind === 'avatar' ? `${userId}/avatar/${name}` : `${userId}/${entryId}/${name}`;
+}
+
+export function isOwnedKey(userId: string, key: string): boolean {
+  if (!key.startsWith(`${userId}/`)) return false;
+  return !key.split('/').some((segment) => segment === '' || segment === '.' || segment === '..');
+}

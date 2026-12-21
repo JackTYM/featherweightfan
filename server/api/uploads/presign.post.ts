@@ -1,0 +1,37 @@
+import { isUuid } from '#shared/ids';
+import { UPLOAD_KINDS, objectKey, validateUpload, type UploadKind } from '#shared/uploads';
+
+interface PresignBody { kind?: UploadKind; entryId?: string; filename?: string; contentType?: string; size?: number }
+
+export default defineEventHandler(async (event) => {
+  const userId = await requireUserId(event);
+  const body = (await readBody<PresignBody>(event)) ?? {};
+  const { kind, filename, contentType, size } = body;
+  if (!kind || !UPLOAD_KINDS.includes(kind)) throw createError({ statusCode: 400, message: 'Unknown upload kind.' });
+  if (typeof filename !== 'string' || typeof contentType !== 'string' || typeof size !== 'number') {
+    throw createError({ statusCode: 400, message: 'filename, contentType and size are required.' });
+  }
+  const problem = validateUpload(kind, contentType, size, filename);
+  if (problem) throw createError({ statusCode: 400, message: problem });
+
+  let entryId: string | null = null;
+  if (kind !== 'avatar') {
+    if (!isUuid(body.entryId)) throw createError({ statusCode: 400, message: 'entryId is required.' });
+    const owned = await useSql(event)`select 1 from entries where id = ${body.entryId} and user_id = ${userId}`;
+    if (owned.length === 0) throw createError({ statusCode: 403, message: 'You can only add files to your own entries.' });
+    entryId = body.entryId;
+  }
+
+  const r2 = useR2(event);
+  const key = objectKey(userId, kind, entryId, filename, crypto.randomUUID());
+  // allHeaders: true signs content-type AND content-length. Without it aws4fetch leaves both
+  // unsigned, so a client could store HTML as an "image" or upload any size it likes.
+  const signed = await r2.client.sign(
+    new Request(r2.objectUrl(key), {
+      method: 'PUT',
+      headers: { 'content-type': contentType, 'content-length': String(size) },
+    }),
+    { aws: { signQuery: true, allHeaders: true } },
+  );
+  return { uploadUrl: signed.url, publicUrl: r2.publicUrl(key), key, contentType };
+});
