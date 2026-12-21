@@ -3,8 +3,8 @@ const { toasts, dismiss } = useToast();
 </script>
 
 <template>
-  <div class="toasts" role="status" aria-live="polite">
-    <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">
+  <div class="toasts">
+    <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind" :role="t.kind === 'error' ? 'alert' : 'status'">
       <span>{{ t.text }}</span>
       <button type="button" aria-label="Dismiss" @click="dismiss(t.id)">×</button>
     </div>

@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { safeNext } from '#shared/safeNext';
+
 useSeoMeta({ title: 'Join · FeatherweightFan.com' });
+const route = useRoute();
 const toast = useToast();
 const { signUpEmail } = useAuth();
 const { create } = useProfile();
 const form = reactive({ email: '', password: '', display_name: '', username: '' });
 const busy = ref(false);
+const next = computed(() => safeNext(route.query.next));
 const usernameOk = computed(() => /^[a-z0-9-]{3,30}$/.test(form.username));
 
 async function submit() {
@@ -23,7 +27,7 @@ async function submit() {
       await navigateTo('/settings?setup=1');
       return;
     }
-    await navigateTo('/collection');
+    await navigateTo(next.value);
   } catch (e) {
     toast.error(errorMessage(e));
   } finally {
@@ -40,10 +44,10 @@ async function submit() {
     <form class="stack" @submit.prevent="submit">
       <label class="field"><span>Email</span><input v-model="form.email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password</span><input v-model="form.password" type="password" autocomplete="new-password" minlength="8" required></label>
-      <label class="field"><span>Display name</span><input v-model="form.display_name" type="text" autocomplete="name" required></label>
+      <label class="field"><span>Display name</span><input v-model="form.display_name" type="text" autocomplete="name" maxlength="100" required></label>
       <label class="field">
         <span>Username</span>
-        <input v-model="form.username" type="text" autocapitalize="none" spellcheck="false" required
+        <input v-model="form.username" type="text" autocapitalize="none" spellcheck="false" maxlength="30" pattern="[a-z0-9\-]{3,30}" title="3 to 30 lowercase letters, numbers or dashes" required
                @input="form.username = form.username.toLowerCase()">
         <small class="muted">Your public page will be featherweightfan.com/u/{{ form.username || 'your-name' }}</small>
       </label>

@@ -6,9 +6,11 @@ const props = withDefaults(defineProps<{ label?: string }>(), { label: 'Start fr
 const q = ref('');
 const results = ref<PartSummary[]>([]);
 let timer: ReturnType<typeof setTimeout> | undefined;
+let requestId = 0; // responses from older searches (or from before a pick) are ignored
 
 watch(q, (value) => {
   clearTimeout(timer);
+  const id = ++requestId;
   if (value.trim().length < 2) {
     results.value = [];
     return;
@@ -16,14 +18,16 @@ watch(q, (value) => {
   timer = setTimeout(async () => {
     try {
       const res = await $fetch<{ items: PartSummary[] }>('/api/public/parts', { query: { q: value.trim(), limit: 8 } });
-      results.value = res.items;
+      if (id === requestId) results.value = res.items;
     } catch {
-      results.value = [];
+      if (id === requestId) results.value = [];
     }
   }, 250);
 });
 
 function choose(part: PartSummary) {
+  clearTimeout(timer);
+  requestId++;
   emit('pick', part);
   q.value = '';
   results.value = [];

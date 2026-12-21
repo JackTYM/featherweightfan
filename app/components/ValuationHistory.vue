@@ -59,7 +59,7 @@ async function removeOne(v: Valuation) {
       <label class="field"><span>New value (USD)</span><input v-model="form.amount" type="number" min="0" max="10000000" step="0.01" inputmode="decimal"></label>
       <label class="field"><span>Valued on</span><input v-model="form.valued_on" type="date"></label>
       <label class="field"><span>Note</span><input v-model="form.note" type="text" maxlength="500"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn" type="submit" :disabled="adding">Add valuation</button></div>
+      <div class="form-action"><button class="btn" type="submit" :disabled="adding">Add valuation</button></div>
     </form>
   </section>
 </template>

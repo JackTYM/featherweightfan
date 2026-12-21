@@ -65,7 +65,7 @@ async function unlink(l: EntryLink) {
         <select v-model="selected"><option value="">Choose…</option><option v-for="o in available" :key="o.id" :value="o.id">{{ label(o.id) }}</option></select>
       </label>
       <label class="field"><span>Link note</span><input v-model="note" type="text" maxlength="500" placeholder="e.g. came in this box"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn" type="submit" :disabled="!selected">Link entry</button></div>
+      <div class="form-action"><button class="btn" type="submit" :disabled="!selected">Link entry</button></div>
     </form>
   </section>
 </template>

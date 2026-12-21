@@ -42,6 +42,7 @@ fieldset { border: 1px solid var(--rule); border-radius: var(--radius); padding:
 legend { padding: 0 6px; }
 .check { display: inline-flex; align-items: center; gap: 8px; margin: 4px 18px 4px 0; }
 .form-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.form-grid > .form-action { align-self: end; }
 .panel { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; }
 
 .with-metrics { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }

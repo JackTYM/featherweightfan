@@ -66,9 +66,13 @@ async function onAvatar(ev: Event) {
 }
 
 async function logout() {
-  await signOut();
-  reset();
-  await navigateTo('/');
+  try {
+    await signOut();
+    reset();
+    await navigateTo('/');
+  } catch (e) {
+    toast.error(`Could not sign out: ${errorMessage(e)}`);
+  }
 }
 </script>
 
@@ -80,10 +84,10 @@ async function logout() {
     </div>
     <DecoDivider />
     <form class="panel stack" @submit.prevent="save">
-      <label class="field"><span>Display name</span><input v-model="form.display_name" type="text" required></label>
+      <label class="field"><span>Display name</span><input v-model="form.display_name" type="text" maxlength="100" required></label>
       <label class="field">
         <span>Username</span>
-        <input v-model="form.username" type="text" autocapitalize="none" spellcheck="false" required
+        <input v-model="form.username" type="text" autocapitalize="none" spellcheck="false" maxlength="30" pattern="[a-z0-9\-]{3,30}" title="3 to 30 lowercase letters, numbers or dashes" required
                @input="form.username = form.username.toLowerCase()">
       </label>
       <template v-if="!setup">
@@ -95,7 +99,7 @@ async function logout() {
         <p class="muted">
           When shared, anyone can see your catalogue, Studio collections and values at
           <NuxtLink :to="`/u/${profile?.username}`">featherweightfan.com/u/{{ profile?.username }}</NuxtLink>.
-          Your notes and documents always stay private.
+          Your notes are never shown, and documents are never shown on your public page.
         </p>
       </template>
       <div class="row">

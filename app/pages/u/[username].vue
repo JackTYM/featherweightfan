@@ -6,6 +6,7 @@ type PublicProfile = Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_
 const route = useRoute();
 const { data, error } = await useFetch<{ profile: PublicProfile; entries: EntryWithRelations[]; collections: StudioCollection[] }>(
   () => `/api/public/profiles/${route.params.username}`,
+  { key: `profile-${route.params.username}` },
 );
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Collector not found', fatal: true });
 

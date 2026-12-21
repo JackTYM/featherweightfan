@@ -2,7 +2,7 @@
 import type { Part, PartSource } from '#shared/types';
 
 const route = useRoute();
-const { data, error } = await useFetch<{ part: Part; sources: PartSource[] }>(() => `/api/public/parts/${route.params.id}`);
+const { data, error } = await useFetch<{ part: Part; sources: PartSource[] }>(() => `/api/public/parts/${route.params.id}`, { key: `part-${route.params.id}` });
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Part not found', fatal: true });
 const part = computed(() => data.value!.part);
 const sources = computed(() => data.value!.sources);

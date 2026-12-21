@@ -107,7 +107,7 @@ async function destroy() {
     <form class="panel form-grid" @submit.prevent="save">
       <label class="field"><span>Name</span><input v-model="form.name" type="text" maxlength="200"></label>
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn" type="submit">Save</button></div>
+      <div class="form-action"><button class="btn" type="submit">Save</button></div>
     </form>
     <ol v-if="members.length" class="members" aria-label="Entries in this collection">
       <li v-for="(e, i) in members" :key="e.id">
@@ -128,7 +128,7 @@ async function destroy() {
         <span>Add an entry</span>
         <select v-model="toAdd"><option value="">Choose…</option><option v-for="e in candidates" :key="e.id" :value="e.id">{{ optionLabel(e) }}</option></select>
       </label>
-      <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit" :disabled="!toAdd">Add to collection</button></div>
+      <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="!toAdd">Add to collection</button></div>
     </form>
     <div><button class="btn" type="button" @click="destroy">Delete collection</button></div>
   </section>

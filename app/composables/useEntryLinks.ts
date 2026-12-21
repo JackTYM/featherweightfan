@@ -1,3 +1,4 @@
+import { isUuid } from '#shared/ids';
 import type { EntryLink } from '#shared/types';
 
 export function useEntryLinks() {
@@ -5,6 +6,7 @@ export function useEntryLinks() {
   return {
     /** Links in either direction. */
     async list(entryId: string): Promise<EntryLink[]> {
+      if (!isUuid(entryId)) throw new Error('That entry id is not valid.'); // it is interpolated into the .or() filter
       return unwrap(await client.from('entry_links').select('*').or(`entry_id.eq.${entryId},linked_entry_id.eq.${entryId}`));
     },
     async add(entryId: string, linkedEntryId: string, note: string | null): Promise<EntryLink> {

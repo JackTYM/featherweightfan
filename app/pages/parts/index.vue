@@ -48,7 +48,7 @@ useSeoMeta({
         <select :value="route.query.rarity ?? ''" @change="setParam('rarity', ($event.target as HTMLSelectElement).value)">
           <option value="">All</option><option v-for="r in RARITIES" :key="r" :value="r">{{ r }}</option>
         </select></label>
-      <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit">Search</button></div>
+      <div class="form-action"><button class="btn btn-primary" type="submit">Search</button></div>
     </form>
     <p class="muted" aria-live="polite">{{ pending ? 'Searching…' : `${data?.total ?? 0} parts` }}</p>
     <div class="grid">

@@ -57,7 +57,7 @@ async function createOne() {
     <form class="panel form-grid" @submit.prevent="createOne">
       <label class="field"><span>Collection name</span><input v-model="form.name" type="text" maxlength="200"></label>
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit" :disabled="creating">Create collection</button></div>
+      <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="creating">Create collection</button></div>
     </form>
     <p v-if="loading" class="muted">Loading…</p>
     <LoadError v-else-if="loadError" what="collections" :message="loadError" @retry="load" />

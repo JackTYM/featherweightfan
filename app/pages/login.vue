@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { safeNext } from '#shared/safeNext';
+
 useSeoMeta({ title: 'Sign in · FeatherweightFan.com' });
 const route = useRoute();
 const toast = useToast();
@@ -7,10 +9,7 @@ const { load } = useProfile();
 const form = reactive({ email: '', password: '' });
 const busy = ref(false);
 
-const next = computed(() => {
-  const n = route.query.next;
-  return typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/collection';
-});
+const next = computed(() => safeNext(route.query.next));
 
 async function submit() {
   busy.value = true;

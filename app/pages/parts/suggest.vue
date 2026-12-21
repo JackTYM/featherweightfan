@@ -113,13 +113,13 @@ async function sendOnce() {
         <label v-for="c in CATEGORIES" :key="c" class="check"><input v-model="form.categories" type="checkbox" :value="c">{{ c }}</label></fieldset>
       <fieldset><legend>Machine compatibility</legend>
         <label v-for="m in MACHINES" :key="m" class="check"><input v-model="form.compatibility" type="checkbox" :value="m">{{ m }}</label>
-        <input v-model="form.compatibility_other" type="text" aria-label="Other compatible machines" placeholder="Other machines, e.g. 301"></fieldset>
+        <input v-model="form.compatibility_other" type="text" maxlength="200" aria-label="Other compatible machines" placeholder="Other machines, e.g. 301"></fieldset>
       <div class="form-grid">
-        <label class="field"><span>Original finish / colour</span><input v-model="form.original_finish" type="text"></label>
-        <label class="field"><span>Production country</span><input v-model="form.production_country" type="text"></label>
+        <label class="field"><span>Original finish / colour</span><input v-model="form.original_finish" type="text" maxlength="200"></label>
+        <label class="field"><span>Production country</span><input v-model="form.production_country" type="text" maxlength="100"></label>
       </div>
       <label class="field"><span>Description (your own words)</span><textarea v-model="form.description" maxlength="4000" /></label>
-      <label class="field"><span>Note to the reviewer</span><input v-model="form.note" type="text" placeholder="How do you know? e.g. on my boxed set's instruction sheet"></label>
+      <label class="field"><span>Note to the reviewer</span><input v-model="form.note" type="text" maxlength="2000" placeholder="How do you know? e.g. on my boxed set's instruction sheet"></label>
       <div><button class="btn btn-primary" type="submit" :disabled="sending">Send suggestion</button></div>
     </form>
     <section v-if="mine.length" class="panel">
