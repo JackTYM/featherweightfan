@@ -10,8 +10,9 @@ export default defineEventHandler(async (event) => {
 
   const headers = new Headers(request.headers);
   headers.delete('host');
-  // WebKit omits Origin on same-origin GETs; Neon's trusted-origins check needs it.
-  headers.set('origin', url.origin);
+  // WebKit omits Origin on same-origin GETs and Neon's trusted-origins check needs one, so fill it in
+  // only then. A real browser Origin is forwarded untouched so Neon's CSRF/origin check still applies.
+  if (!headers.has('origin')) headers.set('origin', url.origin);
 
   const hasBody = !['GET', 'HEAD'].includes(request.method);
   const upstreamRes = await fetch(upstreamUrl, {

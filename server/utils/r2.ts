@@ -9,6 +9,6 @@ export function useR2(event: H3Event) {
     service: 's3',
     region: 'auto',
   });
-  const objectUrl = (key: string) => `https://${config.r2AccountId}.r2.cloudflarestorage.com/${config.r2Bucket}/${key}`;
+  const objectUrl = (key: string) => `https://${config.r2AccountId}.r2.cloudflarestorage.com/${config.r2Bucket}/${key.split('/').map(encodeURIComponent).join('/')}`;
   return { client, objectUrl, publicUrl: (key: string) => `${config.public.r2PublicBaseUrl}/${key}` };
 }

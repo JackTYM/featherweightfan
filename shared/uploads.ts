@@ -1,3 +1,5 @@
+import { isUuid } from './ids';
+
 export type UploadKind = 'photo' | 'document' | 'avatar';
 export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar'];
 
@@ -41,7 +43,11 @@ export function objectKey(userId: string, kind: UploadKind, entryId: string | nu
   return kind === 'avatar' ? `${userId}/avatar/${name}` : `${userId}/${entryId}/${name}`;
 }
 
+// Exactly the shapes objectKey() emits after the user prefix: <entry uuid | "avatar">/<uuid>-<sanitised name>.
+const OWNED_KEY_TAIL = /^(?:avatar|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,200}$/i;
+
+/** Strict allow-list: anything not shaped like an objectKey() result (encoded dots, %, backslashes...) is not ours. */
 export function isOwnedKey(userId: string, key: string): boolean {
-  if (!key.startsWith(`${userId}/`)) return false;
-  return !key.split('/').some((segment) => segment === '' || segment === '.' || segment === '..');
+  if (!isUuid(userId) || !key.startsWith(`${userId}/`)) return false;
+  return OWNED_KEY_TAIL.test(key.slice(userId.length + 1));
 }

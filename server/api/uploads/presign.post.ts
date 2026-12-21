@@ -26,8 +26,11 @@ export default defineEventHandler(async (event) => {
   const key = objectKey(userId, kind, entryId, filename, crypto.randomUUID());
   // allHeaders: true signs content-type AND content-length. Without it aws4fetch leaves both
   // unsigned, so a client could store HTML as an "image" or upload any size it likes.
+  // aws4fetch defaults X-Amz-Expires to 86400; keep the upload window to 5 minutes.
+  const uploadUrl = new URL(r2.objectUrl(key));
+  uploadUrl.searchParams.set('X-Amz-Expires', '300');
   const signed = await r2.client.sign(
-    new Request(r2.objectUrl(key), {
+    new Request(uploadUrl, {
       method: 'PUT',
       headers: { 'content-type': contentType, 'content-length': String(size) },
     }),

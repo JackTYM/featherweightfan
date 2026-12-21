@@ -35,9 +35,40 @@ describe('object keys', () => {
     expect(sanitizeFilename('')).toBe('file');
   });
   it('recognises owned keys only', () => {
-    expect(isOwnedKey(user, `${user}/${entry}/abc-x.png`)).toBe(true);
+    expect(isOwnedKey(user, `${user}/${entry}/44444444-4444-4444-4444-444444444444-x.png`)).toBe(true);
     expect(isOwnedKey(user, `33333333-3333-3333-3333-333333333333/x.png`)).toBe(false);
     expect(isOwnedKey(user, `${user}/../other/x.png`)).toBe(false);
     expect(isOwnedKey(user, `${user}xyz/x.png`)).toBe(false);
+  });
+  const id = '44444444-4444-4444-4444-444444444444';
+  const other = '33333333-3333-3333-3333-333333333333';
+  it('accepts every shape objectKey() produces', () => {
+    for (const name of ['My Foot.JPG', '../../x.png', '..hidden', '', 'a%2e%2eb.png', 'a\\b/c.pdf', '日本.png', 'x'.repeat(500)]) {
+      expect(isOwnedKey(user, objectKey(user, 'photo', entry, name, id))).toBe(true);
+      expect(isOwnedKey(user, objectKey(user, 'document', entry, name, id))).toBe(true);
+      expect(isOwnedKey(user, objectKey(user, 'avatar', null, name, id))).toBe(true);
+    }
+  });
+  it('rejects encoded and other traversal tricks', () => {
+    const bad = [
+      `${user}/%2e%2e/${other}/${entry}/${id}-f.jpg`,
+      `${user}/%2E%2e/${other}/${entry}/${id}-f.jpg`,
+      `${user}/..%2f${other}/${entry}/${id}-f.jpg`,
+      `${user}/${entry}\\..\\x/${id}-f.jpg`,
+      `${user}//${entry}/${id}-f.jpg`,
+      `${user}/${entry}//${id}-f.jpg`,
+      `${user}/${entry}/${id}-100%.jpg`,
+      `${user}/${entry}/${id}-f.jpg/`,
+      `${user}/${entry}/${id}-f.jpg/extra`,
+      `${user}/${entry}/${id}-f.jpg?x=1`,
+      `${user}/${entry}/${id}-f.jpg#x`,
+      `${user}/${entry}/${id}-`,
+      `${user}/avatar/not-a-uuid-f.jpg`,
+      `${user}/${entry}/${id}-f.jpg\n`,
+    ];
+    for (const key of bad) expect(isOwnedKey(user, key), JSON.stringify(key)).toBe(false);
+  });
+  it('rejects a non-uuid user id', () => {
+    expect(isOwnedKey('a', `a/avatar/${id}-f.jpg`)).toBe(false);
   });
 });

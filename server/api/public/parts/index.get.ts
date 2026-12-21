@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
       and (${query.category}::category is null or ${query.category}::category = any(categories))
       and (${query.machine}::machine is null or ${query.machine}::machine = any(compatibility))
       and (${query.rarity}::rarity is null or rarity = ${query.rarity}::rarity)
-    order by name, part_number
+    order by name, part_number, id
     limit ${query.limit} offset ${query.offset}`;
   setHeader(event, 'cache-control', 'public, max-age=300');
   const total = rows.length ? Number(rows[0]!.total) : 0;
