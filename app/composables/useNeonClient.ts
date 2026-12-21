@@ -30,7 +30,12 @@ export function useNeonClient() {
     // The SDK's built-in Data API token derivation falls back to an opaque session token that the
     // Data API rejects (AuthRequiredError). GET /auth/token reliably returns a real JWT, so graft a
     // custom-token Data API client's `from` onto the auth-integrated client.
-    const dataApiClient = createClient({ dataApi: { url: config.public.neonDataApiUrl, getToken: getDataApiJwt } });
+    // Its fetch is wrapped in a readiness gate: neon-js applies the Authorization header before calling this
+    // fetch, so the gate sees the same JWT. See app/utils/dataApiGate.ts for why it exists.
+    const dataApiUrl = config.public.neonDataApiUrl;
+    const dataApiClient = createClient({
+      dataApi: { url: dataApiUrl, getToken: getDataApiJwt, options: { global: { fetch: createDataApiGate({ baseUrl: dataApiUrl }) } } },
+    });
     client.from = dataApiClient.from.bind(dataApiClient);
   }
   return client;
