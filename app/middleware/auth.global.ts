@@ -1,0 +1,28 @@
+const PUBLIC_ROUTES = [/^\/$/, /^\/login$/, /^\/register$/, /^\/parts$/, /^\/parts\/[^/]+$/, /^\/u\/[^/]+$/];
+
+export default defineNuxtRouteMiddleware(async (to) => {
+  // No server-side session: SSR always renders the logged-out view, and private routes are
+  // ssr:false (nuxt.config routeRules). Data is protected by RLS regardless of this check.
+  if (import.meta.server) return;
+
+  const { session, pending, refresh } = useAuth();
+  if (pending.value) await refresh();
+  const isPublic = to.path !== '/parts/suggest' && PUBLIC_ROUTES.some((re) => re.test(to.path));
+
+  if (!session.value?.user) {
+    return isPublic ? undefined : navigateTo({ path: '/login', query: { next: to.fullPath } });
+  }
+
+  const { profile, loaded, load } = useProfile();
+  if (!loaded.value) {
+    try {
+      await load();
+    } catch {
+      // Expired JWT: treat as signed out.
+      return isPublic ? undefined : navigateTo({ path: '/login', query: { next: to.fullPath } });
+    }
+  }
+  if (!profile.value && to.path !== '/settings') return navigateTo('/settings?setup=1');
+  if (to.path === '/' || to.path === '/login' || to.path === '/register') return navigateTo('/collection');
+  if (to.path.startsWith('/admin') && profile.value?.role !== 'admin') return navigateTo('/collection');
+});
