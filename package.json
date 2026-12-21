@@ -1,0 +1,39 @@
+{
+  "name": "featherweightfan",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:rls": "vitest run --config vitest.rls.config.ts",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "deploy": "nuxt build && wrangler deploy",
+    "generate-pwa-assets": "pwa-assets-generator && mkdir -p public && mv app/assets/icons/pwa-64x64.png app/assets/icons/pwa-192x192.png app/assets/icons/pwa-512x512.png app/assets/icons/maskable-icon-512x512.png app/assets/icons/apple-touch-icon-180x180.png app/assets/icons/favicon.ico public/"
+  },
+  "dependencies": {
+    "@neondatabase/neon-js": "^0.7.0-beta",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vite-pwa/nuxt": "^2.0.5",
+    "aws4fetch": "^1.0.20",
+    "jose": "^6.3.1",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.4",
+    "wrangler": "^4.176.0"
+  }
+}

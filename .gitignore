@@ -13,3 +13,6 @@ dist/
 docs/superpowers/
 .playwright-mcp/
 *.textClipping
+.dev.vars
+test-results/
+playwright-report/

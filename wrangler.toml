@@ -1,0 +1,22 @@
+name = "featherweightfan"
+main = "./.output/server/index.mjs"
+compatibility_date = "2025-07-15"
+compatibility_flags = ["nodejs_compat"]
+routes = [
+  { pattern = "featherweightfan.com", custom_domain = true },
+  { pattern = "www.featherweightfan.com", custom_domain = true },
+]
+
+[assets]
+directory = "./.output/public"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+[vars]
+NUXT_R2_ACCOUNT_ID = "b02f8af4ff36e6fa9e028952a9f38043"
+NUXT_R2_BUCKET = "featherweightfan-images"
+NUXT_PUBLIC_NEON_AUTH_URL = "REPLACE_ME"
+NUXT_PUBLIC_NEON_DATA_API_URL = "REPLACE_ME"
+NUXT_PUBLIC_R2_PUBLIC_BASE_URL = "https://image.featherweightfan.com"
