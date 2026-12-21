@@ -16,19 +16,31 @@ const form = reactive({
   compatibility_other: '', original_finish: '', production_country: '', rarity: '' as Rarity | '', description: '', note: '',
 });
 
+const partError = ref<string | null>(null);
+
+// An edit suggestion needs its part: if it cannot be loaded, say so rather than silently becoming "new part" mode.
+async function loadPart() {
+  partError.value = null;
+  if (route.query.part === undefined) return;
+  try {
+    if (!isUuid(route.query.part)) throw new Error('That part link is not valid.');
+    const { part } = await $fetch<{ part: Part }>(`/api/public/parts/${route.query.part}`);
+    current.value = part;
+    Object.assign(form, {
+      name: part.name, part_number: part.part_number ?? '', alt_part_numbers: part.alt_part_numbers.join(', '),
+      categories: [...part.categories], compatibility: [...part.compatibility], compatibility_other: part.compatibility_other ?? '',
+      original_finish: part.original_finish ?? '', production_country: part.production_country ?? '',
+      rarity: part.rarity ?? '', description: part.description ?? '',
+    });
+  } catch (e) {
+    partError.value = errorMessage(e);
+  }
+}
+
 onMounted(async () => {
+  await loadPart();
   try {
     mine.value = await listMine();
-    if (isUuid(route.query.part)) {
-      const { part } = await $fetch<{ part: Part }>(`/api/public/parts/${route.query.part}`);
-      current.value = part;
-      Object.assign(form, {
-        name: part.name, part_number: part.part_number ?? '', alt_part_numbers: part.alt_part_numbers.join(', '),
-        categories: [...part.categories], compatibility: [...part.compatibility], compatibility_other: part.compatibility_other ?? '',
-        original_finish: part.original_finish ?? '', production_country: part.production_country ?? '',
-        rarity: part.rarity ?? '', description: part.description ?? '',
-      });
-    }
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -82,7 +94,14 @@ async function sendOnce() {
       <p class="muted">Please use your own words. Do not paste descriptions from shops or other websites.</p>
     </div>
     <DecoDivider />
-    <form class="panel stack" @submit.prevent="send">
+    <div v-if="partError" class="panel stack" role="alert">
+      <p>Couldn't load the part you want to edit. {{ partError }}</p>
+      <div class="row">
+        <button class="btn btn-primary" type="button" @click="loadPart">Retry</button>
+        <NuxtLink to="/parts" class="btn btn-quiet">Back to the parts database</NuxtLink>
+      </div>
+    </div>
+    <form v-else class="panel stack" @submit.prevent="send">
       <div class="form-grid">
         <label class="field"><span>Part name</span><input v-model="form.name" type="text" maxlength="200" required></label>
         <label class="field"><span>Part #</span><input v-model="form.part_number" type="text" maxlength="40"></label>
