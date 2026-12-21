@@ -1,0 +1,16 @@
+{
+  "products": [
+    { "id": 1001, "handle": "presser-foot-original", "title": "Presser Foot (Vintage Original)",
+      "variants": [{ "id": 1, "sku": "45321", "price": "24.95" }, { "id": 2, "sku": "45321-Chr", "price": "29.95" }] },
+    { "id": 1002, "handle": "presser-foot-new", "title": "Presser Foot NEW",
+      "variants": [{ "id": 3, "sku": "PAR-45321-TFS", "price": "12.00" }] },
+    { "id": 1003, "handle": "bobbin-case", "title": "Bobbin Case",
+      "variants": [{ "id": 4, "sku": "170167 / 45924", "price": "139.95" }] },
+    { "id": 1004, "handle": "winder", "title": "Bobbin Winder - NOT for Featherweight",
+      "variants": [{ "id": 5, "sku": "12345", "price": "9.00" }] },
+    { "id": 1005, "handle": "tune-up-kit", "title": "Tune-up kit",
+      "variants": [{ "id": 6, "sku": "CMSS-MK002", "price": "20.00" }, { "id": 7, "sku": null, "price": "0" }] },
+    { "id": 1006, "handle": "bobbins-10", "title": "Bobbins 10 pack",
+      "variants": [{ "id": 8, "sku": "pd60-45785-10", "price": "8.99" }] }
+  ]
+}
