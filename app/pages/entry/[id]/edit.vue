@@ -67,12 +67,14 @@ async function destroy() {
       <NuxtLink :to="`/entry/${id}`" class="btn btn-quiet" @click="clearDraft">View entry</NuxtLink>
     </div>
     <DecoDivider />
-    <!-- Task 17: PhotoUploader -->
+    <PhotoUploader :entry-id="id" :initial="entry.entry_photos" />
     <form class="panel stack" @submit.prevent="save">
       <EntryForm v-model="draft" />
       <div class="row"><button class="btn btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button></div>
     </form>
-    <!-- Task 17: ValuationHistory, DocumentUploader, LinkedEntriesPicker -->
+    <ValuationHistory :entry-id="id" :initial="entry.valuations" />
+    <DocumentUploader :entry-id="id" />
+    <LinkedEntriesPicker :entry-id="id" />
     <!-- Task 18: StudioMembership -->
     <div class="panel"><button class="btn" type="button" @click="destroy">Delete this entry</button></div>
   </div>
