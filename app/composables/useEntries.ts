@@ -26,9 +26,15 @@ export function useEntries() {
       return unwrap(await client.from('entries').update(row).eq('id', id).select().single());
     },
     async remove(entry: EntryWithRelations): Promise<void> {
-      const docs = unwrap<{ r2_key: string }[]>(await client.from('entry_documents').select('r2_key').eq('entry_id', entry.id));
+      // Query both fresh: photos/documents added during this edit session are not in `entry` from the initial load.
+      const [photos, docs] = await Promise.all([
+        client.from('entry_photos').select('r2_key').eq('entry_id', entry.id),
+        client.from('entry_documents').select('r2_key').eq('entry_id', entry.id),
+      ]);
+      const photoRows = unwrap<{ r2_key: string }[]>(photos);
+      const docRows = unwrap<{ r2_key: string }[]>(docs);
       unwrap(await client.from('entries').delete().eq('id', entry.id)); // children cascade
-      const keys = [...entry.entry_photos.map((p) => p.r2_key), ...docs.map((d) => d.r2_key)];
+      const keys = [...photoRows.map((p) => p.r2_key), ...docRows.map((d) => d.r2_key)];
       const results = await Promise.allSettled(keys.map((k) => removeObject(k)));
       results.filter((r) => r.status === 'rejected').forEach((r) => console.warn('[r2] orphaned object', r));
     },
