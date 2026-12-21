@@ -1,0 +1,24 @@
+:root {
+  /* Palette: Angela's #7BA793 green, ivory page, ink text, blush fans, brass line work. No red. */
+  --green: #7ba793;       /* fills, chips, bars (not for text) */
+  --green-deep: #3e6b57;  /* green text and links: 5.8:1 on ivory */
+  --green-wash: #e6efe9;
+  --ivory: #fbf8f1;
+  --paper: #fffdf8;
+  --ink: #1c1c1a;
+  --ink-soft: #4a4842;
+  --blush: #f2d3c4;
+  --blush-wash: #faeee7;
+  --brass: #b08d4a;       /* ornaments, rules, monogram (not for small text) */
+  --brass-deep: #7a5f2c;  /* brass-coloured text: 5.7:1 on ivory */
+  --rule: #e4dccb;
+
+  --font-display: 'Poiret One', 'Cormorant Garamond', serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+
+  --radius: 2px;
+  --shadow-card: 0 1px 0 var(--rule), 0 10px 24px -20px rgba(28, 28, 26, 0.45);
+  --focus-ring: 0 0 0 2px var(--ivory), 0 0 0 4px var(--green-deep);
+  --page-max: 1240px;
+}
