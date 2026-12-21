@@ -1,0 +1,36 @@
+import type { Entry, EntryRowInput, EntryWithRelations } from '#shared/types';
+
+const ENTRY_SELECT =
+  '*, valuations(id,amount,currency,valued_on,note,created_at), entry_photos(id,r2_key,sort_order,caption), studio_collection_entries(collection_id)';
+
+export interface EntryOption { id: string; name: string; part_number: string | null }
+
+export function useEntries() {
+  const client = useNeonClient();
+  const { removeObject } = useR2Upload();
+
+  return {
+    async list(): Promise<EntryWithRelations[]> {
+      return unwrap(await client.from('entries').select(ENTRY_SELECT).order('created_at', { ascending: false }));
+    },
+    async get(id: string): Promise<EntryWithRelations> {
+      return unwrap(await client.from('entries').select(ENTRY_SELECT).eq('id', id).single());
+    },
+    async options(): Promise<EntryOption[]> {
+      return unwrap(await client.from('entries').select('id,name,part_number').order('name'));
+    },
+    async create(row: EntryRowInput): Promise<Entry> {
+      return unwrap(await client.from('entries').insert(row).select().single());
+    },
+    async update(id: string, row: EntryRowInput): Promise<Entry> {
+      return unwrap(await client.from('entries').update(row).eq('id', id).select().single());
+    },
+    async remove(entry: EntryWithRelations): Promise<void> {
+      const docs = unwrap<{ r2_key: string }[]>(await client.from('entry_documents').select('r2_key').eq('entry_id', entry.id));
+      unwrap(await client.from('entries').delete().eq('id', entry.id)); // children cascade
+      const keys = [...entry.entry_photos.map((p) => p.r2_key), ...docs.map((d) => d.r2_key)];
+      const results = await Promise.allSettled(keys.map((k) => removeObject(k)));
+      results.filter((r) => r.status === 'rejected').forEach((r) => console.warn('[r2] orphaned object', r));
+    },
+  };
+}

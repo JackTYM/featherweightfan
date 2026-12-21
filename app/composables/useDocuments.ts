@@ -1,0 +1,23 @@
+import type { EntryDocument } from '#shared/types';
+
+export function useDocuments() {
+  const client = useNeonClient();
+  const { upload, removeObject } = useR2Upload();
+  return {
+    async list(entryId: string): Promise<EntryDocument[]> {
+      return unwrap(await client.from('entry_documents').select('*').eq('entry_id', entryId).order('created_at'));
+    },
+    async add(entryId: string, file: File): Promise<EntryDocument> {
+      const { key } = await upload('document', entryId, file);
+      return unwrap(
+        await client.from('entry_documents')
+          .insert({ entry_id: entryId, r2_key: key, filename: file.name, mime: file.type, size_bytes: file.size })
+          .select().single(),
+      );
+    },
+    async remove(doc: EntryDocument): Promise<void> {
+      unwrap(await client.from('entry_documents').delete().eq('id', doc.id));
+      await removeObject(doc.r2_key);
+    },
+  };
+}
