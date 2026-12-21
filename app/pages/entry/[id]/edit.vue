@@ -75,7 +75,7 @@ async function destroy() {
     <ValuationHistory :entry-id="id" :initial="entry.valuations" />
     <DocumentUploader :entry-id="id" />
     <LinkedEntriesPicker :entry-id="id" />
-    <!-- Task 18: StudioMembership -->
+    <StudioMembership :entry-id="id" :initial="entry.studio_collection_entries.map((s) => s.collection_id)" />
     <div class="panel"><button class="btn" type="button" @click="destroy">Delete this entry</button></div>
   </div>
 </template>
