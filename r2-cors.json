@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://featherweightfan.com",
+          "https://www.featherweightfan.com",
+          "https://localhost:3000",
+          "http://localhost:3000"
+        ],
+        "methods": [
+          "GET",
+          "PUT"
+        ],
+        "headers": [
+          "content-type"
+        ]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}
