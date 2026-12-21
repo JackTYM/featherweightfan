@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { draftToRow, emptyEntryDraft, partToDraft, validateDraft } from '#shared/entryDraft';
+import { isUuid } from '#shared/ids';
+import type { Part } from '#shared/types';
+
+useSeoMeta({ title: 'Add an item · FeatherweightFan.com' });
+const route = useRoute();
+const toast = useToast();
+const { create } = useEntries();
+const { add: addValuation } = useValuations();
+const { ensureLiveSession } = useSaveGuard();
+
+const state = reactive({
+  draft: emptyEntryDraft(),
+  valuation: { amount: '' as number | '', valued_on: todayIso(), note: '' },
+});
+const { restoreDraft, clearDraft } = useFormDraft('entry-new', state);
+const saving = ref(false);
+
+onMounted(async () => {
+  const restored = restoreDraft();
+  const partId = route.query.part;
+  if (!restored && isUuid(partId)) {
+    try {
+      const { part } = await $fetch<{ part: Part }>(`/api/public/parts/${partId}`);
+      Object.assign(state.draft, partToDraft(part, state.draft));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+});
+
+async function save() {
+  const problem = validateDraft(state.draft);
+  if (problem) return toast.error(problem);
+  const amount = state.valuation.amount === '' ? null : Number(state.valuation.amount);
+  if (amount !== null && (!Number.isFinite(amount) || amount < 0)) return toast.error('Enter the estimated value as a number, e.g. 45 or 45.50.');
+  if (!(await ensureLiveSession())) return;
+  saving.value = true;
+  try {
+    const entry = await create(draftToRow(state.draft));
+    if (amount !== null) {
+      await addValuation(entry.id, { amount, valued_on: state.valuation.valued_on || todayIso(), note: state.valuation.note.trim() || null });
+    }
+    clearDraft();
+    toast.info('Saved. Add photographs, documents and more below.');
+    await navigateTo(`/entry/${entry.id}/edit`);
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<template>
+  <form class="entry-page stack" @submit.prevent="save">
+    <div><p class="eyebrow">New entry</p><h1 class="display">Add an item</h1></div>
+    <DecoDivider />
+    <div class="panel"><EntryForm v-model="state.draft" /></div>
+    <fieldset class="panel">
+      <legend>First valuation</legend>
+      <div class="form-grid">
+        <label class="field"><span>Estimated value (USD)</span><input v-model="state.valuation.amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field"><span>Date of estimation</span><input v-model="state.valuation.valued_on" type="date"></label>
+        <label class="field"><span>Valuation note</span><input v-model="state.valuation.note" type="text" maxlength="500" placeholder="e.g. recent sale, appraisal"></label>
+      </div>
+    </fieldset>
+    <div class="row">
+      <button class="btn btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save entry' }}</button>
+      <NuxtLink to="/collection" class="btn btn-quiet" @click="clearDraft">Cancel</NuxtLink>
+    </div>
+  </form>
+</template>
+
+<style scoped>
+.entry-page { max-width: 900px; }
+h1 { font-size: 2.4rem; }
+</style>
