@@ -1,0 +1,11 @@
+name = "featherweightfan-scraper"
+main = "src/index.ts"
+compatibility_date = "2025-07-15"
+compatibility_flags = ["nodejs_compat"]
+
+# Weekly, Monday 03:00 UTC. Secrets: DATABASE_URL, SCRAPER_RUN_TOKEN (wrangler secret put).
+[triggers]
+crons = ["0 3 * * 1"]
+
+[observability]
+enabled = true

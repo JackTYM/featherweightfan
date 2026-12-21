@@ -29,6 +29,13 @@
       "when": 1797849882767,
       "tag": "0003_contribution_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797849990215,
+      "tag": "0004_scraper_functions",
+      "breakpoints": true
     }
   ]
 }

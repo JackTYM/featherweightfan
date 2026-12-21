@@ -1,5 +1,7 @@
 import type { Category } from '../../../../shared/constants';
-import type { ChartPart } from '../types';
+import { writeChartParts } from '../db';
+import { politeFetch } from '../http';
+import type { ChartPart, ScraperModule } from '../types';
 
 export const CHART_URL = 'https://singer-featherweight.com/blogs/schoolhouse/vintage-singer-attachments-accessories';
 
@@ -60,3 +62,15 @@ export function parseChart(html: string, pageUrl: string): ChartPart[] {
   }
   return parts;
 }
+
+export const chartModule: ScraperModule = {
+  name: 'featherweight-shop-chart',
+  enabled: true,
+  async run(env) {
+    const html = await (await politeFetch(CHART_URL)).text();
+    const items = parseChart(html, CHART_URL);
+    if (items.length === 0) throw new Error('Chart parsed to 0 items; the page layout has probably changed.');
+    const { added, updated } = await writeChartParts(env.DATABASE_URL, 'featherweight-shop-chart', items);
+    return { source: 'featherweight-shop-chart', found: items.length, added, updated, errors: [] };
+  },
+};
