@@ -14,13 +14,14 @@ const state = reactive({
   draft: emptyEntryDraft(),
   valuation: { amount: '' as number | '', valued_on: todayIso(), note: '' },
 });
-const { restoreDraft, clearDraft } = useFormDraft('entry-new', state);
+const { restoreDraft, clearDraft, discardDraft, restored } = useFormDraft('entry-new', state);
 const saving = ref(false);
 
 onMounted(async () => {
-  const restored = restoreDraft();
   const partId = route.query.part;
-  if (!restored && isUuid(partId)) {
+  // Coming from a part: prefill from it and drop any stale draft rather than restoring over it.
+  restoreDraft(partId !== undefined);
+  if (isUuid(partId)) {
     try {
       const { part } = await $fetch<{ part: Part }>(`/api/public/parts/${partId}`);
       Object.assign(state.draft, partToDraft(part, state.draft));
@@ -64,6 +65,7 @@ async function save() {
 <template>
   <form class="entry-page stack" @submit.prevent="save">
     <div><p class="eyebrow">New entry</p><h1 class="display">Add an item</h1></div>
+    <p v-if="restored" class="muted" role="status">Restored your unsaved changes. <button type="button" class="link-button" @click="discardDraft">Discard draft</button></p>
     <DecoDivider />
     <div class="panel"><EntryForm v-model="state.draft" /></div>
     <fieldset class="panel">

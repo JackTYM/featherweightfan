@@ -1,3 +1,5 @@
+import { clearAllDrafts } from '#shared/drafts';
+
 type SessionData = { user: Record<string, any>; session: Record<string, any> } | null;
 
 export function useAuth() {
@@ -44,6 +46,7 @@ export function useAuth() {
   async function signOut() {
     await client.auth.signOut();
     session.value = null;
+    if (import.meta.client) clearAllDrafts(sessionStorage);
   }
 
   return { session, pending, isLoggedIn: computed(() => !!session.value?.user), refresh, signInEmail, signUpEmail, signOut };

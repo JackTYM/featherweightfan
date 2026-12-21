@@ -10,7 +10,7 @@ const { ensureLiveSession } = useSaveGuard();
 
 const entry = ref<EntryWithRelations | null>(null);
 const draft = reactive(emptyEntryDraft());
-const { restoreDraft, clearDraft } = useFormDraft(`entry-edit-${id}`, draft);
+const { restoreDraft, clearDraft, discardDraft, restored } = useFormDraft(`entry-edit-${id}`, draft);
 const loading = ref(true);
 const saving = ref(false);
 useSeoMeta({ title: () => `Edit ${entry.value?.name ?? 'entry'} · FeatherweightFan.com` });
@@ -66,6 +66,7 @@ async function destroy() {
       <div><p class="eyebrow">Editing</p><h1 class="display">{{ entry.name }}</h1></div>
       <NuxtLink :to="`/entry/${id}`" class="btn btn-quiet" @click="clearDraft">View entry</NuxtLink>
     </div>
+    <p v-if="restored" class="muted" role="status">Restored your unsaved changes. <button type="button" class="link-button" @click="discardDraft">Discard draft</button></p>
     <DecoDivider />
     <PhotoUploader :entry-id="id" :initial="entry.entry_photos" />
     <form class="panel stack" @submit.prevent="save">
