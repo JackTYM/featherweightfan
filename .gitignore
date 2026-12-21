@@ -1,0 +1,15 @@
+node_modules/
+.output/
+.nuxt/
+.nitro/
+dist/
+.env
+.env.*
+!.env.example
+.wrangler/
+.claude/
+.idea/
+.DS_Store
+docs/superpowers/
+.playwright-mcp/
+*.textClipping
