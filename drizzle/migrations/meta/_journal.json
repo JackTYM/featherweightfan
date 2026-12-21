@@ -36,6 +36,13 @@
       "when": 1797849990215,
       "tag": "0004_scraper_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797850288400,
+      "tag": "0005_data_limits",
+      "breakpoints": true
     }
   ]
 }
