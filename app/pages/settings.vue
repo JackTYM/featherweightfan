@@ -12,6 +12,7 @@ const form = reactive({
   is_public: profile.value?.is_public ?? false,
 });
 const saving = ref(false);
+const uploadingAvatar = ref(false);
 
 async function save() {
   saving.value = true;
@@ -39,7 +40,8 @@ async function save() {
 async function onAvatar(ev: Event) {
   const input = ev.target as HTMLInputElement;
   const file = input.files?.[0];
-  if (!file) return;
+  if (!file || uploadingAvatar.value) return;
+  uploadingAvatar.value = true;
   try {
     const { publicUrl } = await upload('avatar', null, file);
     await update({ avatar_url: publicUrl });
@@ -47,6 +49,7 @@ async function onAvatar(ev: Event) {
   } catch (e) {
     toast.error(errorMessage(e));
   } finally {
+    uploadingAvatar.value = false;
     input.value = '';
   }
 }
@@ -89,7 +92,7 @@ async function logout() {
       </div>
     </form>
     <div v-if="!setup" class="panel stack">
-      <label class="field"><span>Avatar (JPEG, PNG or WebP)</span><input type="file" accept="image/jpeg,image/png,image/webp" @change="onAvatar"></label>
+      <label class="field"><span>Avatar (JPEG, PNG or WebP)</span><input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingAvatar" @change="onAvatar"></label>
       <div><button class="btn" type="button" @click="logout">Sign out</button></div>
     </div>
   </section>

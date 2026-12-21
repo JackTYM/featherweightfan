@@ -14,6 +14,7 @@ const { restoreDraft, clearDraft, discardDraft, restored } = useFormDraft(`entry
 const loading = ref(true);
 const { loadError, handleLoadError } = useLoadError();
 const saving = ref(false);
+const deleting = ref(false);
 useSeoMeta({ title: () => `Edit ${entry.value?.name ?? 'entry'} · FeatherweightFan.com` });
 
 async function load() {
@@ -33,11 +34,12 @@ async function load() {
 onMounted(load);
 
 async function save() {
-  const problem = validateDraft(draft);
-  if (problem) return toast.error(problem);
-  if (!(await ensureLiveSession())) return;
-  saving.value = true;
+  if (saving.value) return;
+  saving.value = true; // before any await, so a double click cannot start a second save
   try {
+    const problem = validateDraft(draft);
+    if (problem) return toast.error(problem);
+    if (!(await ensureLiveSession())) return;
     await update(id, draftToRow(draft));
     clearDraft();
     toast.info('Saved');
@@ -50,15 +52,18 @@ async function save() {
 }
 
 async function destroy() {
-  if (!entry.value || !confirm(`Delete "${entry.value.name}" with its photographs and documents? This cannot be undone.`)) return;
-  if (!(await ensureLiveSession())) return;
+  if (deleting.value || !entry.value || !confirm(`Delete "${entry.value.name}" with its photographs and documents? This cannot be undone.`)) return;
+  deleting.value = true;
   try {
+    if (!(await ensureLiveSession())) return;
     await remove(entry.value);
     clearDraft();
     toast.info('Entry deleted');
     await navigateTo('/collection');
   } catch (e) {
     toast.error(errorMessage(e));
+  } finally {
+    deleting.value = false;
   }
 }
 </script>
@@ -83,7 +88,7 @@ async function destroy() {
     <DocumentUploader :entry-id="id" />
     <LinkedEntriesPicker :entry-id="id" />
     <StudioMembership :entry-id="id" :initial="entry.studio_collection_entries.map((s) => s.collection_id)" />
-    <div class="panel"><button class="btn" type="button" @click="destroy">Delete this entry</button></div>
+    <div class="panel"><button class="btn" type="button" :disabled="deleting" @click="destroy">Delete this entry</button></div>
   </div>
 </template>
 

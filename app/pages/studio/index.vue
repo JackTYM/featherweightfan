@@ -32,14 +32,19 @@ function coverKey(c: StudioCollection): string | null {
   return photo?.r2_key ?? null;
 }
 
+const creating = ref(false);
 async function createOne() {
-  if (!form.name.trim()) return toast.error('Give the collection a name.');
-  if (!(await ensureLiveSession())) return;
+  if (creating.value) return;
+  creating.value = true; // before any await, so a double click cannot create twice
   try {
+    if (!form.name.trim()) return toast.error('Give the collection a name.');
+    if (!(await ensureLiveSession())) return;
     collections.value.push(await studio.create(form.name.trim(), form.description.trim() || null));
     Object.assign(form, { name: '', description: '' });
   } catch (e) {
     toast.error(errorMessage(e));
+  } finally {
+    creating.value = false;
   }
 }
 </script>
@@ -52,7 +57,7 @@ async function createOne() {
     <form class="panel form-grid" @submit.prevent="createOne">
       <label class="field"><span>Collection name</span><input v-model="form.name" type="text" maxlength="200"></label>
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit">Create collection</button></div>
+      <div class="field"><span>&nbsp;</span><button class="btn btn-primary" type="submit" :disabled="creating">Create collection</button></div>
     </form>
     <p v-if="loading" class="muted">Loading…</p>
     <LoadError v-else-if="loadError" what="collections" :message="loadError" @retry="load" />

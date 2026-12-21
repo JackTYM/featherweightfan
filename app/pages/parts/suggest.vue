@@ -36,7 +36,18 @@ onMounted(async () => {
 
 const blank = (s: string) => (s.trim() === '' ? null : s.trim());
 
+const sending = ref(false);
 async function send() {
+  if (sending.value) return;
+  sending.value = true; // before any await, so a double click cannot submit twice
+  try {
+    await sendOnce();
+  } finally {
+    sending.value = false;
+  }
+}
+
+async function sendOnce() {
   let proposed: ProposedPart = {
     name: form.name,
     part_number: blank(form.part_number),
@@ -90,7 +101,7 @@ async function send() {
       </div>
       <label class="field"><span>Description (your own words)</span><textarea v-model="form.description" maxlength="4000" /></label>
       <label class="field"><span>Note to the reviewer</span><input v-model="form.note" type="text" placeholder="How do you know? e.g. on my boxed set's instruction sheet"></label>
-      <div><button class="btn btn-primary" type="submit">Send suggestion</button></div>
+      <div><button class="btn btn-primary" type="submit" :disabled="sending">Send suggestion</button></div>
     </form>
     <section v-if="mine.length" class="panel">
       <h2 class="eyebrow">Your suggestions</h2>

@@ -32,13 +32,14 @@ onMounted(async () => {
 });
 
 async function save() {
-  const problem = validateDraft(state.draft);
-  if (problem) return toast.error(problem);
-  const amount = state.valuation.amount === '' ? null : Number(state.valuation.amount);
-  if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 10_000_000)) return toast.error('Enter the estimated value as a number between 0 and 10,000,000, e.g. 45 or 45.50.');
-  if (!(await ensureLiveSession())) return;
-  saving.value = true;
+  if (saving.value) return;
+  saving.value = true; // before any await, so a double click cannot start a second save
   try {
+    const problem = validateDraft(state.draft);
+    if (problem) return toast.error(problem);
+    const amount = state.valuation.amount === '' ? null : Number(state.valuation.amount);
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 10_000_000)) return toast.error('Enter the estimated value as a number between 0 and 10,000,000, e.g. 45 or 45.50.');
+    if (!(await ensureLiveSession())) return;
     const entry = await create(draftToRow(state.draft));
     if (amount !== null) {
       try {

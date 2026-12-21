@@ -45,10 +45,13 @@ onMounted(async () => {
 
 const sorted = computed(() => [...items.value].sort((a, b) => a.priority - b.priority || b.created_at.localeCompare(a.created_at)));
 
+const adding = ref(false);
 async function add() {
-  if (!form.name.trim()) return toast.error('What are you looking for? Add a name.');
-  if (!(await ensureLiveSession())) return;
+  if (adding.value) return;
+  adding.value = true; // before any await, so a double click cannot add twice
   try {
+    if (!form.name.trim()) return toast.error('What are you looking for? Add a name.');
+    if (!(await ensureLiveSession())) return;
     items.value.push(await wishlist.add({
       part_id: form.part_id,
       name: form.name.trim(),
@@ -60,6 +63,8 @@ async function add() {
     Object.assign(form, { part_id: null, name: '', part_number: '', target_price: '', priority: 2, notes: '' });
   } catch (e) {
     toast.error(errorMessage(e));
+  } finally {
+    adding.value = false;
   }
 }
 
@@ -98,7 +103,7 @@ async function drop(item: WishlistItem) {
           <select v-model.number="form.priority"><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></select></label>
       </div>
       <label class="field"><span>Notes</span><input v-model="form.notes" type="text" maxlength="2000"></label>
-      <div><button class="btn btn-primary" type="submit">Add to wishlist</button></div>
+      <div><button class="btn btn-primary" type="submit" :disabled="adding">Add to wishlist</button></div>
     </form>
     <p v-if="loading" class="muted">Loading your wishlist…</p>
     <LoadError v-else-if="loadError" what="wishlist" :message="loadError" @retry="load" />

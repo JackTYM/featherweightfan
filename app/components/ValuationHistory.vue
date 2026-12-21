@@ -11,16 +11,21 @@ const byNewest = (list: Valuation[]) =>
 const items = ref<Valuation[]>(byNewest(props.initial));
 const form = reactive({ amount: '' as number | '', valued_on: todayIso(), note: '' });
 
+const adding = ref(false);
 async function addOne() {
-  const amount = Number(form.amount);
-  if (form.amount === '' || !Number.isFinite(amount) || amount < 0) return toast.error('Enter a value, e.g. 45 or 45.50.');
-  if (!(await ensureLiveSession())) return;
+  if (adding.value) return;
+  adding.value = true; // before any await, so a double click cannot add twice
   try {
+    const amount = Number(form.amount);
+    if (form.amount === '' || !Number.isFinite(amount) || amount < 0 || amount > 10_000_000) return toast.error('Enter a value between 0 and 10,000,000, e.g. 45 or 45.50.');
+    if (!(await ensureLiveSession())) return;
     const v = await add(props.entryId, { amount, valued_on: form.valued_on || todayIso(), note: form.note.trim() || null });
     items.value = byNewest([...items.value, v]);
     Object.assign(form, { amount: '', valued_on: todayIso(), note: '' });
   } catch (e) {
     toast.error(errorMessage(e));
+  } finally {
+    adding.value = false;
   }
 }
 
@@ -54,7 +59,7 @@ async function removeOne(v: Valuation) {
       <label class="field"><span>New value (USD)</span><input v-model="form.amount" type="number" min="0" max="10000000" step="0.01" inputmode="decimal"></label>
       <label class="field"><span>Valued on</span><input v-model="form.valued_on" type="date"></label>
       <label class="field"><span>Note</span><input v-model="form.note" type="text" maxlength="500"></label>
-      <div class="field"><span>&nbsp;</span><button class="btn" type="submit">Add valuation</button></div>
+      <div class="field"><span>&nbsp;</span><button class="btn" type="submit" :disabled="adding">Add valuation</button></div>
     </form>
   </section>
 </template>
