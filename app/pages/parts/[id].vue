@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import type { Part, PartSource } from '#shared/types';
+
+const route = useRoute();
+const { data, error } = await useFetch<{ part: Part; sources: PartSource[] }>(() => `/api/public/parts/${route.params.id}`);
+if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Part not found', fatal: true });
+const part = computed(() => data.value!.part);
+const sources = computed(() => data.value!.sources);
+
+const SOURCE_LABELS: Record<string, string> = {
+  'featherweight-shop-chart': 'The Featherweight Shop: identification chart',
+  'featherweight-shop': 'The Featherweight Shop',
+  'vintage-singer-parts': 'Vintage Singer Parts',
+  'sewing-machines-plus': 'Sewing Machines Plus',
+};
+const facts = computed(() => {
+  const p = part.value;
+  const compat = [...p.compatibility, ...(p.compatibility_other ? [p.compatibility_other] : [])].join(', ');
+  return [
+    ['Categories', p.categories.join(', ')],
+    ['Machine compatibility', compat],
+    ['Original finish / colour', p.original_finish],
+    ['Production country', p.production_country],
+  ].filter(([, v]) => v) as [string, string][];
+});
+
+useSeoMeta({
+  title: () => `${part.value.name}${part.value.part_number ? ` (No. ${part.value.part_number})` : ''} · Parts Database`,
+  description: () => `${part.value.name}: Singer Featherweight part${part.value.part_number ? ` No. ${part.value.part_number}` : ''}, with sources and collector notes.`,
+});
+</script>
+
+<template>
+  <article class="stack part">
+    <NuxtLink to="/parts" class="muted">← Parts Database</NuxtLink>
+    <div>
+      <p class="eyebrow">
+        {{ part.part_number ? `No. ${part.part_number}` : 'No part #' }}
+        <template v-if="part.alt_part_numbers.length"> · also {{ part.alt_part_numbers.join(', ') }}</template>
+      </p>
+      <h1 class="display">{{ part.name }}</h1>
+      <p v-if="part.rarity" class="row">Suggested rarity <RarityPill :rarity="part.rarity" /></p>
+    </div>
+    <div class="row">
+      <NuxtLink :to="`/entry/new?part=${part.id}`" class="btn btn-primary">Add to my collection</NuxtLink>
+      <NuxtLink :to="`/wishlist?part=${part.id}`" class="btn">Add to wishlist</NuxtLink>
+      <NuxtLink :to="`/parts/suggest?part=${part.id}`" class="btn btn-quiet">Suggest an edit</NuxtLink>
+    </div>
+    <DecoDivider />
+    <dl v-if="facts.length" class="facts panel">
+      <template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
+    </dl>
+    <section v-if="part.description" class="panel"><h2 class="eyebrow">About this part</h2><p>{{ part.description }}</p></section>
+    <section class="panel">
+      <h2 class="eyebrow">Sources</h2>
+      <ul v-if="sources.length" class="sources">
+        <li v-for="s in sources" :key="s.id">
+          <span>{{ SOURCE_LABELS[s.source] ?? s.source }}</span>
+          <span v-if="s.retail_price" class="muted">retail asking price {{ formatMoney(s.retail_price, s.currency) }}</span>
+          <span class="muted">last seen {{ formatDate(s.last_seen_at) }}</span>
+          <a :href="s.url" target="_blank" rel="noopener nofollow">View at source ↗</a>
+        </li>
+      </ul>
+      <p v-else class="muted">Added by collectors.</p>
+    </section>
+  </article>
+</template>
+
+<style scoped>
+.part { max-width: 860px; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 4px 0 8px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.facts dt { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.facts dd { margin: 0; }
+.sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sources li { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+</style>
