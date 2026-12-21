@@ -34,13 +34,21 @@ async function save() {
   const problem = validateDraft(state.draft);
   if (problem) return toast.error(problem);
   const amount = state.valuation.amount === '' ? null : Number(state.valuation.amount);
-  if (amount !== null && (!Number.isFinite(amount) || amount < 0)) return toast.error('Enter the estimated value as a number, e.g. 45 or 45.50.');
+  if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 10_000_000)) return toast.error('Enter the estimated value as a number between 0 and 10,000,000, e.g. 45 or 45.50.');
   if (!(await ensureLiveSession())) return;
   saving.value = true;
   try {
     const entry = await create(draftToRow(state.draft));
     if (amount !== null) {
-      await addValuation(entry.id, { amount, valued_on: state.valuation.valued_on || todayIso(), note: state.valuation.note.trim() || null });
+      try {
+        await addValuation(entry.id, { amount, valued_on: state.valuation.valued_on || todayIso(), note: state.valuation.note.trim() || null });
+      } catch (e) {
+        // The entry exists now; staying here would invite a duplicate save.
+        clearDraft();
+        toast.error(`Entry saved, but the valuation could not be saved: ${errorMessage(e)}`);
+        await navigateTo(`/entry/${entry.id}/edit`);
+        return;
+      }
     }
     clearDraft();
     toast.info('Saved. Add photographs, documents and more below.');
@@ -61,7 +69,7 @@ async function save() {
     <fieldset class="panel">
       <legend>First valuation</legend>
       <div class="form-grid">
-        <label class="field"><span>Estimated value (USD)</span><input v-model="state.valuation.amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field"><span>Estimated value (USD)</span><input v-model="state.valuation.amount" type="number" min="0" max="10000000" step="0.01" inputmode="decimal"></label>
         <label class="field"><span>Date of estimation</span><input v-model="state.valuation.valued_on" type="date"></label>
         <label class="field"><span>Valuation note</span><input v-model="state.valuation.note" type="text" maxlength="500" placeholder="e.g. recent sale, appraisal"></label>
       </div>
