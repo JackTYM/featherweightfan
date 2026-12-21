@@ -43,6 +43,13 @@
       "when": 1797850288400,
       "tag": "0005_data_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797853506369,
+      "tag": "0006_avatar_url_check",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,9 @@ export default defineEventHandler(async (event) => {
     select id, username, display_name, avatar_url, bio from profiles
     where username = ${username} and is_public`;
   if (!profile) throw createError({ statusCode: 404, message: 'Collector not found.' });
+  // Belt and braces next to the profiles_avatar_url_host CHECK: never hand out an avatar from another host.
+  const imageBase = String(useRuntimeConfig(event).public.r2PublicBaseUrl ?? '');
+  if (!imageBase || !String(profile.avatar_url ?? '').startsWith(`${imageBase}/`)) profile.avatar_url = null;
 
   // Notes, valuation notes and documents stay private even on a public profile.
   const entries = await sql`
