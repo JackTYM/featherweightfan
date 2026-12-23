@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     from parts where id = ${id}`;
   if (!part) throw createError({ statusCode: 404, message: 'Part not found.' });
   const sources = await sql`
-    select id, source, url, title, variants, retail_price, currency, last_seen_at
+    select id, source, url, title, image_url, variants, retail_price, currency, last_seen_at
     from part_sources where part_id = ${id} order by source`;
   const photos = await sql`
     select ph.id, ph.r2_key, pr.username, ph.credit, ph.credit_url

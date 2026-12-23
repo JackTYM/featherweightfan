@@ -13,6 +13,7 @@ const SOURCE_LABELS: Record<string, string> = {
   'vintage-singer-parts': 'Vintage Singer Parts',
   'sewing-machines-plus': 'Sewing Machines Plus',
 };
+const shopPhotos = computed(() => sources.value.flatMap((s) => (s.image_url ? [{ url: s.image_url, shop: SOURCE_LABELS[s.source] ?? s.source, listing: s.url }] : [])));
 const stock = (available: boolean | null) => (available === null ? '' : available ? 'In stock' : 'Sold out');
 const facts = computed(() => {
   const p = part.value;
@@ -48,7 +49,7 @@ useSeoMeta({
       <NuxtLink :to="`/parts/suggest?part=${part.id}`" class="btn btn-quiet">Suggest an edit</NuxtLink>
     </div>
     <DecoDivider />
-    <PartPhotos :part-id="part.id" :part-name="part.name" :photos="data!.photos" />
+    <PartPhotos :part-id="part.id" :part-name="part.name" :photos="data!.photos" :shop-photos="shopPhotos" />
     <dl v-if="facts.length" class="facts panel">
       <template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
     </dl>

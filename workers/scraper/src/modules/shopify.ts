@@ -3,8 +3,11 @@ import { politeFetch } from '../http';
 import { machinesFromDescription, machinesIn, matchListings } from '../match';
 import type { ScraperModule, ShopListing, SourceRunResult } from '../types';
 
-export interface ShopifyVariant { id: number; title?: string; sku: string | null; price: string; available?: boolean }
-export interface ShopifyProduct { id: number; handle: string; title: string; body_html?: string; variants: ShopifyVariant[] }
+export interface ShopifyVariant { id: number; title?: string; sku: string | null; price: string; available?: boolean; featured_image?: { src: string } | null }
+export interface ShopifyProduct { id: number; handle: string; title: string; body_html?: string; images?: { src: string }[]; variants: ShopifyVariant[] }
+
+/** The product endpoint gives protocol-relative image links. */
+const imageUrl = (image?: { src: string } | null) => image?.src.replace(/^\/\//, 'https://') ?? null;
 
 /** Singer part numbers in a SKU. House SKUs (repro "PAR-", vendor "P60…", kits) yield nothing. */
 export function normalizeSku(sku: string, skipPrefixes: readonly string[]): string[] {
@@ -24,6 +27,7 @@ export function toListing(p: ShopifyProduct, baseUrl: string, skipPrefixes: read
     externalId: String(p.id),
     url: `${baseUrl}/products/${p.handle}`,
     title: p.title,
+    image: imageUrl(p.images?.[0]),
     machines: titleMachines.length ? titleMachines : machinesFromDescription(p.body_html ?? ''),
     variants: p.variants.map((v) => ({
       title: !v.title || v.title === 'Default Title' ? null : v.title,
@@ -31,19 +35,21 @@ export function toListing(p: ShopifyProduct, baseUrl: string, skipPrefixes: read
       price: Number(v.price) > 0 ? Number(v.price) : null,
       available: v.available ?? null,
       partNumbers: v.sku ? normalizeSku(v.sku, skipPrefixes) : [],
+      image: imageUrl(v.featured_image),
     })),
   };
 }
 
 const isForFeatherweight = (p: ShopifyProduct) => !/not for (the )?featherweight/i.test(p.title);
 
-/** /products/<handle>.js: like the feed, but with `description` and prices in cents. */
+/** /products/<handle>.js: like the feed, but with `description`, plain image links and prices in cents. */
 async function fetchProduct(baseUrl: string, handle: string): Promise<ShopifyProduct> {
-  const p = (await (await politeFetch(`${baseUrl}/products/${handle}.js`)).json()) as Omit<ShopifyProduct, 'variants'> & {
+  const p = (await (await politeFetch(`${baseUrl}/products/${handle}.js`)).json()) as Omit<ShopifyProduct, 'variants' | 'images'> & {
     description: string;
+    images: string[];
     variants: (Omit<ShopifyVariant, 'price'> & { price: number })[];
   };
-  return { ...p, body_html: p.description, variants: p.variants.map((v) => ({ ...v, price: String(v.price / 100) })) };
+  return { ...p, body_html: p.description, images: p.images.map((src) => ({ src })), variants: p.variants.map((v) => ({ ...v, price: String(v.price / 100) })) };
 }
 
 export interface ShopifySourceConfig {

@@ -43,6 +43,7 @@ export const partSources = pgTable('part_sources', {
   url: text('url').notNull(),
   title: text('title'), // the shop's product name
   variants: jsonb('variants'), // [{ title, sku, price, available, matched }], shops only
+  imageUrl: text('image_url'), // the shop's own photo, shown from its CDN with credit
   retailPrice: numeric('retail_price', { precision: 10, scale: 2 }),
   currency: text('currency').notNull().default('USD'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),

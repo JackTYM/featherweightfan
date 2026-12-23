@@ -34,6 +34,17 @@ describe('matchListings', () => {
     expect(matchListings([part({ chartUrl: url })], [shirring], links)[0]!.machines).toEqual(['221', '221K', '221J', '222K']);
     expect(matchListings([part({ partNumbers: ['35960'], chartUrl: url })], [shirring], links)[0]!.machines).toEqual([]);
   });
+  it("prefers the matched option's photo over the product's first one", () => {
+    const gripper = toListing({
+      id: 3, handle: 'g', title: 'Gripper', images: [{ src: '//cdn.example/main.jpg' }], variants: [
+        { id: 1, title: 'Swivel', sku: '121170', price: '5', featured_image: { src: 'https://cdn.example/swivel.jpg' } },
+        { id: 2, title: 'Fixed', sku: '35960', price: '4' },
+      ],
+    }, BASE, []);
+    const image = (n: string) => matchListings([part({ partNumbers: [n] })], [gripper], new Map())[0]!.image_url;
+    expect(image('121170')).toBe('https://cdn.example/swivel.jpg');
+    expect(image('35960')).toBe('https://cdn.example/main.jpg');
+  });
   it('ignores unrelated listings', () => {
     expect(matchListings([part({ partNumbers: [] })], [shirring, patterns], new Map())).toEqual([]);
   });

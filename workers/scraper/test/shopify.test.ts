@@ -26,7 +26,7 @@ describe('toListing', () => {
   it('keeps each option with its price, stock and Singer numbers', () => {
     const l = toListing(products[0]!, 'https://shop.example', SKIP);
     expect(l.url).toBe('https://shop.example/products/presser-foot-original');
-    expect(l.variants[0]).toEqual({ title: null, sku: '45321', price: 24.95, available: null, partNumbers: ['45321'] });
+    expect(l.variants[0]).toEqual({ title: null, sku: '45321', price: 24.95, available: null, partNumbers: ['45321'], image: null });
     expect(toListing(products[2]!, 'https://shop.example', SKIP).variants[0]!.partNumbers).toEqual(['170167', '45924']);
   });
   it('treats a zero price as unknown', () => {

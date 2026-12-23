@@ -23,6 +23,7 @@ export function matchListings(parts: KnownPart[], listings: ShopListing[], chart
         external_id: l.externalId,
         url: l.url,
         title: l.title,
+        image_url: matched.find((v) => v.image)?.image ?? l.image,
         retail_price: matched.length || lowest === Math.max(...prices) ? lowest : null,
         variants: l.variants.map(({ title, sku, price, available }, i) => ({ title, sku, price, available, matched: isMatch[i]! })),
         machines: linked ? listingMachines(l, isMatch) : [],

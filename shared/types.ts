@@ -111,7 +111,7 @@ export interface Part {
   updated_at: string;
 }
 
-export type PartSummary = Pick<Part, 'id' | 'part_number' | 'alt_part_numbers' | 'name' | 'categories' | 'compatibility' | 'rarity'> & { photo_key: string | null };
+export type PartSummary = Pick<Part, 'id' | 'part_number' | 'alt_part_numbers' | 'name' | 'categories' | 'compatibility' | 'rarity'> & { photo_key: string | null; shop_photo: string | null };
 
 export interface PartPhoto {
   id: string;
@@ -126,6 +126,7 @@ export interface PartSource {
   source: string;
   url: string;
   title: string | null;
+  image_url: string | null;
   variants: { title: string | null; sku: string | null; price: number | null; available: boolean | null; matched: boolean }[] | null;
   retail_price: number | string | null;
   currency: string;

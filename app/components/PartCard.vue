@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { PartSummary } from '#shared/types';
 
-defineProps<{ part: PartSummary }>();
+const props = defineProps<{ part: PartSummary }>();
+const photo = computed(() => (props.part.photo_key ? photoUrl(props.part.photo_key) : props.part.shop_photo));
 </script>
 
 <template>
-  <NuxtLink :to="`/parts/${part.id}`" class="part-card" :class="{ pictured: part.photo_key }">
-    <img v-if="part.photo_key" class="thumb" :src="thumbUrl(photoUrl(part.photo_key), 200)" alt="" loading="lazy">
+  <NuxtLink :to="`/parts/${part.id}`" class="part-card" :class="{ pictured: photo }">
+    <img v-if="photo" class="thumb" :src="thumbUrl(photo, 200)" alt="" loading="lazy">
     <p class="pn">
       {{ part.part_number ? `No. ${part.part_number}` : 'No part #' }}
       <span v-if="part.alt_part_numbers.length" class="alt">· also {{ part.alt_part_numbers.join(', ') }}</span>

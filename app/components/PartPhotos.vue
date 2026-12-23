@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PartPhoto } from '#shared/types';
 
-const props = defineProps<{ partId: string; partName: string; photos: PartPhoto[] }>();
+const props = defineProps<{ partId: string; partName: string; photos: PartPhoto[]; shopPhotos: { url: string; shop: string; listing: string }[] }>();
 const toast = useToast();
 const { isLoggedIn: sessionKnown } = useAuth();
 const { profile, isAdmin } = useProfile();
@@ -56,7 +56,7 @@ async function takeDown(photo: PartPhoto) {
 <template>
   <section class="panel stack" aria-labelledby="part-photos-heading">
     <h2 id="part-photos-heading" class="eyebrow">Photographs</h2>
-    <ul v-if="shown.length" class="photos">
+    <ul v-if="shown.length || shopPhotos.length" class="photos">
       <li v-for="(p, i) in shown" :key="p.id">
         <a :href="thumbUrl(photoUrl(p.r2_key), 1600)" target="_blank" rel="noopener">
           <img :src="thumbUrl(photoUrl(p.r2_key), 640)" :alt="`${partName}, photo ${i + 1}`" loading="lazy">
@@ -67,6 +67,10 @@ async function takeDown(photo: PartPhoto) {
           <template v-else>{{ p.credit ?? (p.username ? `@${p.username}` : 'a member') }}</template>
         </p>
         <button v-if="mounted && isAdmin" class="btn btn-quiet" type="button" :aria-label="`Remove photo ${i + 1}`" @click="takeDown(p)">Remove</button>
+      </li>
+      <li v-for="s in shopPhotos" :key="s.url">
+        <a :href="s.listing" target="_blank" rel="noopener nofollow"><img :src="thumbUrl(s.url, 640)" :alt="`${partName}, photo from ${s.shop}`" loading="lazy"></a>
+        <p class="muted credit">Photo: © <a :href="s.listing" target="_blank" rel="noopener nofollow">{{ s.shop }}</a></p>
       </li>
     </ul>
     <p v-else class="muted">No photographs yet. Do you have one of these?</p>

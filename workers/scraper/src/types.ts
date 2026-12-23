@@ -16,12 +16,14 @@ export interface ListingVariant {
   price: number | null;
   available: boolean | null; // null when the shop does not say
   partNumbers: string[];
+  image: string | null; // only when the shop pictures this option separately
 }
 
 export interface ShopListing {
   externalId: string;
   url: string;
   title: string;
+  image: string | null;
   variants: ListingVariant[];
   machines: Machine[]; // from the product as a whole; a variant that names machines overrides this
 }
@@ -39,6 +41,7 @@ export interface ListingRow {
   external_id: string;
   url: string;
   title: string;
+  image_url: string | null;
   retail_price: number | null;
   variants: { title: string | null; sku: string | null; price: number | null; available: boolean | null; matched: boolean }[];
   machines: Machine[]; // empty = do not touch the part's compatibility
