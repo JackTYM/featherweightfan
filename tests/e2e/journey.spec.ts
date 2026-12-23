@@ -1,9 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
+import { LOCATION, PHOTO } from './photoFixture';
 
-// 1×1 PNG
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+/** Fetches the stored original behind a thumbnail and checks its metadata is gone. */
+async function expectNoLocation(request: APIRequestContext, img: Locator) {
+  const original = (await img.getAttribute('src'))!.replace(/\/cdn-cgi\/image\/[^/]+/, '');
+  const res = await request.get(original);
+  expect(res.ok()).toBe(true);
+  expect((await res.body()).includes(LOCATION)).toBe(false);
+}
 
-test('collector journey: register → catalogue → Studio → share publicly', async ({ page, browser }) => {
+test('collector journey: register → catalogue → Studio → share publicly', async ({ page, browser, request }) => {
   const stamp = Date.now();
   const username = `e2e-${stamp}`;
 
@@ -24,8 +30,9 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await page.getByRole('button', { name: 'Save entry' }).click();
   await expect(page).toHaveURL(/\/entry\/[0-9a-f-]+\/edit$/);
 
-  await page.getByLabel('Add photos').setInputFiles({ name: 'hemmer.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByLabel('Add photos').setInputFiles({ name: 'hemmer.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(page.getByRole('img', { name: 'Photo 1' })).toBeVisible();
+  await expectNoLocation(request, page.getByRole('img', { name: 'Photo 1' }));
 
   await page.goto('/studio');
   await page.getByLabel('Collection name').fill('Hemmers');
@@ -45,6 +52,9 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await page.getByLabel('Share my collection publicly').check();
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
+  await page.getByLabel(/^Avatar/).setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await expect(page.getByText('Avatar updated')).toBeVisible();
+  await expectNoLocation(request, page.getByRole('banner').locator('img[src*="/avatar/"]'));
 
   const anon = await browser.newContext({ baseURL: test.info().project.use.baseURL, ignoreHTTPSErrors: true });
   const anonPage = await anon.newPage();

@@ -8,6 +8,7 @@ export function useR2Upload() {
   async function upload(kind: UploadKind, targetId: string | null, file: File): Promise<PresignResponse> {
     const problem = validateUpload(kind, file.type, file.size, file.name);
     if (problem) throw new Error(problem);
+    if (kind !== 'document') file = await preparePhoto(file); // strips where the photo was taken
     const presign = await authedFetch<PresignResponse>('/api/uploads/presign', {
       method: 'POST',
       body: { kind, targetId, filename: file.name, contentType: file.type, size: file.size },

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isHeic, HEIC_MESSAGE } from '#shared/uploads';
 import type { PartPhoto } from '#shared/types';
 
 const props = defineProps<{ partId: string; partName: string; photos: PartPhoto[] }>();
@@ -26,9 +25,8 @@ async function onFile(ev: Event) {
   if (!file || busy.value) return;
   busy.value = true;
   try {
-    if (isHeic(file.type, file.name)) throw new Error(HEIC_MESSAGE);
     if (!(await ensureLiveSession())) return;
-    const { key } = await upload('part-photo', props.partId, await preparePhoto(file));
+    const { key } = await upload('part-photo', props.partId, file);
     try {
       await authedFetch(`/api/parts/${props.partId}/photos`, { method: 'POST', body: { key } });
     } catch (e) {
