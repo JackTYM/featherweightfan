@@ -11,12 +11,14 @@ export default defineEventHandler(async (event) => {
     from parts where id = ${id}`;
   if (!part) throw createError({ statusCode: 404, message: 'Part not found.' });
   const sources = await sql`
-    select id, source, url, title, image_url, variants, retail_price, currency, last_seen_at
+    select id, source, url, title, variants, retail_price, currency, last_seen_at
     from part_sources where part_id = ${id} order by source`;
   const photos = await sql`
     select ph.id, ph.r2_key, pr.username, ph.credit, ph.credit_url
     from part_photos ph left join profiles pr on pr.id = ph.user_id
     where ph.part_id = ${id} and ph.approved_at is not null order by ph.approved_at, ph.id`;
+  const shopPhotos = await sql`
+    select source, image_url, url from part_shop_photos where part_id = ${id} order by source, external_id`;
   setHeader(event, 'cache-control', 'public, max-age=300');
-  return { part, sources, photos };
+  return { part, sources, photos, shopPhotos };
 });

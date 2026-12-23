@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Part, PartPhoto, PartSource } from '#shared/types';
+import type { Part, PartPhoto, PartSource, ShopPhoto } from '#shared/types';
 
 const route = useRoute();
-const { data, error } = await useFetch<{ part: Part; sources: PartSource[]; photos: PartPhoto[] }>(() => `/api/public/parts/${route.params.id}`, { key: `part-${route.params.id}` });
+const { data, error } = await useFetch<{ part: Part; sources: PartSource[]; photos: PartPhoto[]; shopPhotos: ShopPhoto[] }>(() => `/api/public/parts/${route.params.id}`, { key: `part-${route.params.id}` });
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Part not found', fatal: true });
 const part = computed(() => data.value!.part);
 const sources = computed(() => data.value!.sources);
@@ -13,7 +13,7 @@ const SOURCE_LABELS: Record<string, string> = {
   'vintage-singer-parts': 'Vintage Singer Parts',
   'sewing-machines-plus': 'Sewing Machines Plus',
 };
-const shopPhotos = computed(() => sources.value.flatMap((s) => (s.image_url ? [{ url: s.image_url, shop: SOURCE_LABELS[s.source] ?? s.source, listing: s.url }] : [])));
+const shopPhotos = computed(() => data.value!.shopPhotos.map((s) => ({ url: s.image_url, shop: SOURCE_LABELS[s.source] ?? s.source, listing: s.url })));
 const stock = (available: boolean | null) => (available === null ? '' : available ? 'In stock' : 'Sold out');
 const facts = computed(() => {
   const p = part.value;

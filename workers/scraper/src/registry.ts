@@ -11,7 +11,7 @@ export const modules: ScraperModule[] = [
     collections: ['all-vintage-original-parts', 'attachments', 'collectors-corner'],
     skipPrefixes: ['PAR-', 'ACC-', 'COL-', 'BOO-'],
     enabled: true,
-    batches: 4,
+    batches: 6,
   }),
   createShopifyModule({
     name: 'vintage-singer-parts',

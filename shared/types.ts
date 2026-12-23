@@ -121,12 +121,17 @@ export interface PartPhoto {
   credit_url: string | null;
 }
 
+export interface ShopPhoto {
+  source: string;
+  image_url: string;
+  url: string; // the listing or chart it comes from
+}
+
 export interface PartSource {
   id: string;
   source: string;
   url: string;
   title: string | null;
-  image_url: string | null;
   variants: { title: string | null; sku: string | null; price: number | null; available: boolean | null; matched: boolean }[] | null;
   retail_price: number | string | null;
   currency: string;

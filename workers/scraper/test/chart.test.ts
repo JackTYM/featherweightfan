@@ -8,7 +8,7 @@ describe('parseChart', () => {
   const parts = parseChart(html, CHART_URL);
 
   it('finds every card and skips the container', () => {
-    expect(parts.map((p) => p.name)).toEqual(['Presser Foot', 'Binder & Guide', 'Oil Can', 'Embroidery Set', 'Carry Case']);
+    expect(parts.map((p) => p.name)).toEqual(['Presser Foot', 'Binder & Guide', 'Oil Can', 'Embroidery Set', 'Carry Case', 'Case Key']);
   });
   it('reads part numbers', () => {
     expect(parts[0]).toMatchObject({ partNumber: '45321', altPartNumbers: [] });
@@ -24,6 +24,11 @@ describe('parseChart', () => {
     expect(parts[2]!.categories).toEqual(['Collectable', 'Accessory']);
     expect(parts[3]!.categories).toEqual(['Fashion Aid', 'Embroidery', 'Set']);
     expect(parts[0]!.rarity).toBeNull();
+  });
+  it('reads cards that are one big link, and full-size photos', () => {
+    expect(parts[5]).toMatchObject({ url: 'https://singer-featherweight.com/products/example-key', image: 'https://cdn.shopify.com/s/files/1/example/Key.jpg?34' });
+    expect(parts[2]!.image).toBe('https://cdn.shopify.com/s/files/1/example/Oil_Can.jpg?12');
+    expect(parts[4]!.image).toBeNull(); // not the next card's
   });
   it('builds absolute links and stable ids', () => {
     expect(parts[0]!.url).toBe('https://singer-featherweight.com/products/example-foot');

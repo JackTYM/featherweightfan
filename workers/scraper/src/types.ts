@@ -3,6 +3,7 @@ import type { Category, Machine } from '../../../shared/constants';
 export interface ChartPart {
   externalId: string;
   url: string;
+  image: string | null;
   partNumber: string | null;
   altPartNumbers: string[];
   name: string;

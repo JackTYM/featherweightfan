@@ -40,19 +40,22 @@ export function parseChart(html: string, pageUrl: string): ChartPart[] {
   const origin = new URL(pageUrl).origin;
   const seen = new Set<string>();
   const parts: ChartPart[] = [];
-  for (const block of html.split('<div class="card').slice(1)) {
+  // A card is a <div>, or an <a> when the whole card is one link.
+  for (const block of html.split(/<(?=(?:div|a) class="card[ "])/).slice(1)) {
     const cat = block.match(/^[^>]*data-cat="([^"]*)"/)?.[1];
     const rawName = block.match(/class="nm">([^<]*)</)?.[1];
-    if (!cat || !rawName) continue; // the ".cards" container and anything that is not an item card
+    if (!cat || !rawName) continue; // anything that is not an item card
     const name = decodeEntities(rawName).trim();
     const numbers = parsePartNumbers(decodeEntities(block.match(/class="pn">([^<]*)</)?.[1] ?? ''));
-    const href = block.match(/class="card-l" href="([^"]+)"/)?.[1];
+    const href = (block.match(/^a [^>]*href="([^"]+)"/) ?? block.match(/class="card-l" href="([^"]+)"/))?.[1];
+    const image = block.match(/<img src="(https:[^"]+)"/)?.[1];
     let externalId = slugify(name);
-    if (seen.has(externalId)) externalId = `${externalId}-${numbers[0] ?? parts.length}`;
+    if (seen.has(externalId)) externalId = `${externalId}-${numbers[0] ?? 2}`;
     seen.add(externalId);
     parts.push({
       externalId,
       url: href ? new URL(href, origin).toString() : pageUrl,
+      image: image?.replace(/_compact(?=\.\w+(?:\?|$))/, '') ?? null, // the full-size file
       partNumber: numbers[0] ?? null,
       altPartNumbers: numbers.slice(1),
       name,
@@ -71,7 +74,8 @@ export const chartModule: ScraperModule = {
     const html = await (await politeFetch(CHART_URL)).text();
     const items = parseChart(html, CHART_URL);
     if (items.length === 0) throw new Error('Chart parsed to 0 items; the page layout has probably changed.');
+    const missed = (html.match(/class="nm"/g)?.length ?? 0) - items.length;
     const { added, updated } = await writeChartParts(env.DATABASE_URL, 'featherweight-shop-chart', items);
-    return { source: 'featherweight-shop-chart', found: items.length, added, updated, errors: [] };
+    return { source: 'featherweight-shop-chart', found: items.length, added, updated, errors: missed ? [`${missed} chart cards could not be read`] : [] };
   },
 };

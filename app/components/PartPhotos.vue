@@ -86,6 +86,6 @@ async function takeDown(photo: PartPhoto) {
 
 <style scoped>
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border: 1px solid var(--rule); background: var(--ivory); }
+.photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: scale-down; border: 1px solid var(--rule); background: var(--ivory); }
 .credit { margin: 6px 0; font-size: 0.82rem; }
 </style>

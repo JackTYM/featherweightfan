@@ -4,7 +4,7 @@ import type { ChartPart, KnownPart, ListingRow } from './types';
 export async function writeChartParts(databaseUrl: string, source: string, items: ChartPart[]) {
   const sql = neon(databaseUrl);
   const payload = items.map((i) => ({
-    external_id: i.externalId, url: i.url, part_number: i.partNumber, alt_part_numbers: i.altPartNumbers,
+    external_id: i.externalId, url: i.url, image_url: i.image, part_number: i.partNumber, alt_part_numbers: i.altPartNumbers,
     name: i.name, categories: i.categories, rarity: i.rarity,
   }));
   const [row] = await sql`select public.upsert_chart_parts(${source}, ${JSON.stringify(payload)}::jsonb) as r`;
