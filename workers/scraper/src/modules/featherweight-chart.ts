@@ -66,6 +66,7 @@ export function parseChart(html: string, pageUrl: string): ChartPart[] {
 export const chartModule: ScraperModule = {
   name: 'featherweight-shop-chart',
   enabled: true,
+  batches: 1,
   async run(env) {
     const html = await (await politeFetch(CHART_URL)).text();
     const items = parseChart(html, CHART_URL);

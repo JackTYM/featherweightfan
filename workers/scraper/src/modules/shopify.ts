@@ -52,6 +52,8 @@ export interface ShopifySourceConfig {
   collections: string[];
   skipPrefixes: string[];
   enabled: boolean;
+  /** Splits the parts over this many runs (default 1), for shops whose chart links need too many requests for one. */
+  batches?: number;
 }
 
 const handleOf = (url: string) => new URL(url).pathname.match(/\/products\/([^/]+)/)?.[1];
@@ -60,7 +62,8 @@ export function createShopifyModule(cfg: ShopifySourceConfig): ScraperModule {
   return {
     name: cfg.name,
     enabled: cfg.enabled,
-    async run(env) {
+    batches: cfg.batches ?? 1,
+    async run(env, batch) {
       const result: SourceRunResult = { source: cfg.name, found: 0, added: 0, updated: 0, errors: [] };
       const byHandle = new Map<string, ShopifyProduct>();
       for (const collection of cfg.collections) {
@@ -78,7 +81,7 @@ export function createShopifyModule(cfg: ShopifySourceConfig): ScraperModule {
 
       // The identification chart links many parts straight to a product here. Its links are often old handles,
       // which only the normal product page redirects.
-      const parts = await readKnownParts(env.DATABASE_URL);
+      const parts = (await readKnownParts(env.DATABASE_URL)).filter((_, i) => i % (cfg.batches ?? 1) === batch);
       const chartLinks = new Map<string, string>();
       for (const url of new Set(parts.map((p) => p.chartUrl))) {
         if (!url?.startsWith(`${cfg.baseUrl}/products/`)) continue;

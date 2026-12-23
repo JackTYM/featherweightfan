@@ -11,6 +11,7 @@ export const modules: ScraperModule[] = [
     collections: ['all-vintage-original-parts', 'attachments', 'collectors-corner'],
     skipPrefixes: ['PAR-', 'ACC-', 'COL-', 'BOO-'],
     enabled: true,
+    batches: 4,
   }),
   createShopifyModule({
     name: 'vintage-singer-parts',
@@ -28,20 +29,22 @@ export const modules: ScraperModule[] = [
   }),
 ];
 
-/** Runs enabled sources in order (or just `only`, even if disabled). One failure never stops the rest. */
-export async function runAll(env: Env, only?: string): Promise<SourceRunResult[]> {
-  const results: SourceRunResult[] = [];
-  for (const m of modules) {
-    if (only ? m.name !== only : !m.enabled) continue;
-    const started = Date.now();
-    let r: SourceRunResult;
-    try {
-      r = await m.run(env);
-    } catch (e) {
-      r = { source: m.name, found: 0, added: 0, updated: 0, errors: [(e as Error).message] };
-    }
-    results.push(r);
-    console.log(JSON.stringify({ event: 'scrape-source', ...r, ms: Date.now() - started }));
+/**
+ * One job per Worker invocation: Cloudflare's free plan allows 50 subrequests (including redirects) in each.
+ * In order, because the chart has to come first.
+ */
+export const jobs = modules.filter((m) => m.enabled).flatMap((m) => Array.from({ length: m.batches }, (_, batch) => ({ module: m, batch })));
+
+/** Runs one job; a failure is reported in the result, never thrown. */
+export async function runJob(env: Env, index: number): Promise<SourceRunResult> {
+  const { module, batch } = jobs[index]!;
+  const started = Date.now();
+  let r: SourceRunResult;
+  try {
+    r = await module.run(env, batch);
+  } catch (e) {
+    r = { source: module.name, found: 0, added: 0, updated: 0, errors: [(e as Error).message] };
   }
-  return results;
+  console.log(JSON.stringify({ event: 'scrape-job', job: index, batch, ...r, ms: Date.now() - started }));
+  return r;
 }

@@ -60,5 +60,6 @@ export interface Env {
 export interface ScraperModule {
   name: string;
   enabled: boolean;
-  run(env: Env): Promise<SourceRunResult>;
+  batches: number;
+  run(env: Env, batch: number): Promise<SourceRunResult>;
 }

@@ -16,7 +16,7 @@ export async function readKnownParts(databaseUrl: string): Promise<KnownPart[]> 
   const rows = await sql`
     select p.id, array_remove(p.part_number || p.alt_part_numbers, null) as part_numbers,
            (select s.url from part_sources s where s.part_id = p.id and s.source = 'featherweight-shop-chart' limit 1) as chart_url
-    from parts p`;
+    from parts p order by p.id`;
   return rows.map((r) => ({ id: r.id, partNumbers: r.part_numbers, chartUrl: r.chart_url }));
 }
 

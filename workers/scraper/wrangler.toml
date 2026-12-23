@@ -4,9 +4,9 @@ main = "src/index.ts"
 compatibility_date = "2025-07-15"
 compatibility_flags = ["nodejs_compat"]
 
-# Weekly, Monday 03:00 UTC. Secrets: DATABASE_URL, SCRAPER_RUN_TOKEN (wrangler secret put).
+# Weekly, Monday from 03:00 UTC, one job every 5 minutes (src/registry.ts). Secrets: DATABASE_URL, SCRAPER_RUN_TOKEN (wrangler secret put).
 [triggers]
-crons = ["0 3 * * 1"]
+crons = ["*/5 3 * * 1"]
 
 [observability]
 enabled = true
