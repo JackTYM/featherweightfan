@@ -13,6 +13,10 @@ export default defineEventHandler(async (event) => {
   const sources = await sql`
     select id, source, url, title, variants, retail_price, currency, last_seen_at
     from part_sources where part_id = ${id} order by source`;
+  const photos = await sql`
+    select ph.id, ph.r2_key, pr.username, ph.credit, ph.credit_url
+    from part_photos ph left join profiles pr on pr.id = ph.user_id
+    where ph.part_id = ${id} and ph.approved_at is not null order by ph.approved_at, ph.id`;
   setHeader(event, 'cache-control', 'public, max-age=300');
-  return { part, sources };
+  return { part, sources, photos };
 });

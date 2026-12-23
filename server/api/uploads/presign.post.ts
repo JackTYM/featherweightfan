@@ -1,7 +1,7 @@
 import { isUuid } from '#shared/ids';
 import { UPLOAD_KINDS, objectKey, validateUpload, type UploadKind } from '#shared/uploads';
 
-interface PresignBody { kind?: UploadKind; entryId?: string; filename?: string; contentType?: string; size?: number }
+interface PresignBody { kind?: UploadKind; targetId?: string; filename?: string; contentType?: string; size?: number }
 
 export default defineEventHandler(async (event) => {
   const userId = await requireUserId(event);
@@ -14,16 +14,22 @@ export default defineEventHandler(async (event) => {
   const problem = validateUpload(kind, contentType, size, filename);
   if (problem) throw createError({ statusCode: 400, message: problem });
 
-  let entryId: string | null = null;
+  let targetId: string | null = null;
   if (kind !== 'avatar') {
-    if (!isUuid(body.entryId)) throw createError({ statusCode: 400, message: 'entryId is required.' });
-    const owned = await useSql(event)`select 1 from entries where id = ${body.entryId} and user_id = ${userId}`;
-    if (owned.length === 0) throw createError({ statusCode: 403, message: 'You can only add files to your own entries.' });
-    entryId = body.entryId;
+    if (!isUuid(body.targetId)) throw createError({ statusCode: 400, message: 'targetId is required.' });
+    targetId = body.targetId;
+    const sql = useSql(event);
+    if (kind === 'part-photo') {
+      const part = await sql`select 1 from parts where id = ${targetId}`;
+      if (part.length === 0) throw createError({ statusCode: 404, message: 'Part not found.' });
+    } else {
+      const owned = await sql`select 1 from entries where id = ${targetId} and user_id = ${userId}`;
+      if (owned.length === 0) throw createError({ statusCode: 403, message: 'You can only add files to your own entries.' });
+    }
   }
 
   const r2 = useR2(event);
-  const key = objectKey(userId, kind, entryId, filename, crypto.randomUUID());
+  const key = objectKey(userId, kind, targetId, filename, crypto.randomUUID());
   // allHeaders: true signs content-type AND content-length. Without it aws4fetch leaves both
   // unsigned, so a client could store HTML as an "image" or upload any size it likes.
   // aws4fetch defaults X-Amz-Expires to 86400; keep the upload window to 5 minutes.

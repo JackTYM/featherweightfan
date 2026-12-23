@@ -5,7 +5,9 @@ export default defineEventHandler(async (event) => {
   const pattern = query.q ? likePattern(query.q) : null;
   const rows = await useSql(event)`
     select id, part_number, alt_part_numbers, name, categories::text[] as categories,
-           compatibility::text[] as compatibility, rarity, count(*) over () as total
+           compatibility::text[] as compatibility, rarity, count(*) over () as total,
+           (select ph.r2_key from part_photos ph where ph.part_id = parts.id and ph.approved_at is not null
+             order by ph.approved_at, ph.id limit 1) as photo_key
     from parts
     where (${pattern}::text is null
            or name ilike ${pattern} or part_number ilike ${pattern}

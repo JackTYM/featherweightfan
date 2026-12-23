@@ -47,6 +47,7 @@ async function review(item: AdminItem, action: 'approve' | 'reject') {
 <template>
   <section class="stack">
     <div><p class="eyebrow">Parts database</p><h1 class="display">Moderation</h1></div>
+    <PhotoQueue />
     <div class="row" role="tablist" aria-label="Status">
       <button v-for="s in ['pending', 'approved', 'rejected'] as const" :key="s" type="button" role="tab" class="chip"
               :class="{ active: status === s }" :aria-selected="status === s" @click="status = s">{{ s }}</button>

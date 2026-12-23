@@ -1,7 +1,7 @@
 import { isUuid } from './ids';
 
-export type UploadKind = 'photo' | 'document' | 'avatar';
-export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar'];
+export type UploadKind = 'photo' | 'document' | 'avatar' | 'part-photo';
+export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar', 'part-photo'];
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DOCUMENT_TYPES = ['application/pdf', ...PHOTO_TYPES] as const;
@@ -38,12 +38,13 @@ export function sanitizeFilename(filename: string): string {
   return cleaned.slice(0, 200) || 'file';
 }
 
-export function objectKey(userId: string, kind: UploadKind, entryId: string | null, filename: string, id: string): string {
+/** `targetId` is the entry the file belongs to, or the part for a part-photo. */
+export function objectKey(userId: string, kind: UploadKind, targetId: string | null, filename: string, id: string): string {
   const name = `${id}-${sanitizeFilename(filename)}`;
-  return kind === 'avatar' ? `${userId}/avatar/${name}` : `${userId}/${entryId}/${name}`;
+  return kind === 'avatar' ? `${userId}/avatar/${name}` : `${userId}/${targetId}/${name}`;
 }
 
-// Exactly the shapes objectKey() emits after the user prefix: <entry uuid | "avatar">/<uuid>-<sanitised name>.
+// Exactly the shapes objectKey() emits after the user prefix: <entry or part uuid | "avatar">/<uuid>-<sanitised name>.
 const OWNED_KEY_TAIL = /^(?:avatar|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,200}$/i;
 
 /** Strict allow-list: anything not shaped like an objectKey() result (encoded dots, %, backslashes...) is not ours. */

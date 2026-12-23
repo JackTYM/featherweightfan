@@ -5,7 +5,8 @@ defineProps<{ part: PartSummary }>();
 </script>
 
 <template>
-  <NuxtLink :to="`/parts/${part.id}`" class="part-card">
+  <NuxtLink :to="`/parts/${part.id}`" class="part-card" :class="{ pictured: part.photo_key }">
+    <img v-if="part.photo_key" class="thumb" :src="thumbUrl(photoUrl(part.photo_key), 200)" alt="" loading="lazy">
     <p class="pn">
       {{ part.part_number ? `No. ${part.part_number}` : 'No part #' }}
       <span v-if="part.alt_part_numbers.length" class="alt">· also {{ part.alt_part_numbers.join(', ') }}</span>
@@ -23,6 +24,9 @@ defineProps<{ part: PartSummary }>();
 .part-card { display: grid; gap: 4px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink);
   text-decoration: none; box-shadow: var(--shadow-card); }
 .part-card:hover { border-color: var(--brass); }
+.pictured { grid-template-columns: 1fr 84px; column-gap: 14px; }
+.pictured > * { grid-column: 1; }
+.pictured > .thumb { grid-column: 2; grid-row: 1 / span 4; width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--rule); }
 .pn { margin: 0; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-deep); font-weight: 600; }
 .alt { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .name { font-size: 1.3rem; font-weight: 600; }

@@ -111,7 +111,15 @@ export interface Part {
   updated_at: string;
 }
 
-export type PartSummary = Pick<Part, 'id' | 'part_number' | 'alt_part_numbers' | 'name' | 'categories' | 'compatibility' | 'rarity'>;
+export type PartSummary = Pick<Part, 'id' | 'part_number' | 'alt_part_numbers' | 'name' | 'categories' | 'compatibility' | 'rarity'> & { photo_key: string | null };
+
+export interface PartPhoto {
+  id: string;
+  r2_key: string;
+  username: string | null;
+  credit: string | null;
+  credit_url: string | null;
+}
 
 export interface PartSource {
   id: string;

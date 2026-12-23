@@ -22,6 +22,19 @@ export const parts = pgTable('parts', {
   index('parts_alt_part_numbers_idx').using('gin', t.altPartNumbers),
 ]);
 
+// Server-only like the other parts tables. Hidden until approved_at is set.
+export const partPhotos = pgTable('part_photos', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  partId: uuid('part_id').notNull().references(() => parts.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id'), // null for openly licensed photos, which carry credit instead
+  r2Key: text('r2_key').notNull().unique(),
+  credit: text('credit'),
+  creditUrl: text('credit_url'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  approvedBy: uuid('approved_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('part_photos_part_idx').on(t.partId)]);
+
 export const partSources = pgTable('part_sources', {
   id: uuid('id').defaultRandom().primaryKey(),
   partId: uuid('part_id').notNull().references(() => parts.id, { onDelete: 'cascade' }),

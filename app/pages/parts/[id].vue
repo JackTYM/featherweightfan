@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Part, PartSource } from '#shared/types';
+import type { Part, PartPhoto, PartSource } from '#shared/types';
 
 const route = useRoute();
-const { data, error } = await useFetch<{ part: Part; sources: PartSource[] }>(() => `/api/public/parts/${route.params.id}`, { key: `part-${route.params.id}` });
+const { data, error } = await useFetch<{ part: Part; sources: PartSource[]; photos: PartPhoto[] }>(() => `/api/public/parts/${route.params.id}`, { key: `part-${route.params.id}` });
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Part not found', fatal: true });
 const part = computed(() => data.value!.part);
 const sources = computed(() => data.value!.sources);
@@ -48,6 +48,7 @@ useSeoMeta({
       <NuxtLink :to="`/parts/suggest?part=${part.id}`" class="btn btn-quiet">Suggest an edit</NuxtLink>
     </div>
     <DecoDivider />
+    <PartPhotos :part-id="part.id" :part-name="part.name" :photos="data!.photos" />
     <dl v-if="facts.length" class="facts panel">
       <template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
     </dl>
