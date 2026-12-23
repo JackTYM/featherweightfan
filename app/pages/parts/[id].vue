@@ -13,6 +13,7 @@ const SOURCE_LABELS: Record<string, string> = {
   'vintage-singer-parts': 'Vintage Singer Parts',
   'sewing-machines-plus': 'Sewing Machines Plus',
 };
+const stock = (available: boolean | null) => (available === null ? '' : available ? 'In stock' : 'Sold out');
 const facts = computed(() => {
   const p = part.value;
   const compat = [...p.compatibility, ...(p.compatibility_other ? [p.compatibility_other] : [])].join(', ');
@@ -55,10 +56,22 @@ useSeoMeta({
       <h2 class="eyebrow">Sources</h2>
       <ul v-if="sources.length" class="sources">
         <li v-for="s in sources" :key="s.id">
-          <span>{{ SOURCE_LABELS[s.source] ?? s.source }}</span>
+          <span>{{ SOURCE_LABELS[s.source] ?? s.source }}<template v-if="s.title">: {{ s.title }}</template></span>
           <span v-if="s.retail_price" class="muted">retail asking price {{ formatMoney(s.retail_price, s.currency) }}</span>
+          <span v-if="s.variants?.length === 1 && s.variants[0]!.available !== null" class="muted">{{ stock(s.variants[0]!.available) }}</span>
           <span class="muted">last seen {{ formatDate(s.last_seen_at) }}</span>
           <a :href="s.url" target="_blank" rel="noopener nofollow">View at source ↗</a>
+          <table v-if="s.variants && s.variants.length > 1" class="options">
+            <thead><tr><th>Option</th><th>Shop #</th><th>Price</th><th>Stock</th></tr></thead>
+            <tbody>
+              <tr v-for="(o, i) in s.variants" :key="i" :class="{ matched: o.matched }">
+                <td>{{ o.title ?? 'Standard' }}</td>
+                <td>{{ o.sku ?? '–' }}</td>
+                <td>{{ formatMoney(o.price, s.currency) || '–' }}</td>
+                <td>{{ stock(o.available) || '–' }}</td>
+              </tr>
+            </tbody>
+          </table>
         </li>
       </ul>
       <p v-else class="muted">Added by collectors.</p>
@@ -74,4 +87,8 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 4px 0 8px; }
 .facts dd { margin: 0; }
 .sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sources li { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.options { flex-basis: 100%; border-collapse: collapse; font-size: 0.9rem; color: var(--ink-soft); }
+.options th { text-align: left; font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.options th, .options td { padding: 4px 12px 4px 0; }
+.options .matched { color: var(--ink); font-weight: 600; }
 </style>

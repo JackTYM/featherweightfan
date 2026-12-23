@@ -1,9 +1,10 @@
-import { writePriceSources } from '../db';
+import { readKnownParts, writeListings } from '../db';
 import { politeFetch } from '../http';
-import type { PriceListing, ScraperModule, SourceRunResult } from '../types';
+import { machinesFromDescription, machinesIn, matchListings } from '../match';
+import type { ScraperModule, ShopListing, SourceRunResult } from '../types';
 
-export interface ShopifyVariant { id: number; sku: string | null; price: string }
-export interface ShopifyProduct { id: number; handle: string; title: string; variants: ShopifyVariant[] }
+export interface ShopifyVariant { id: number; title?: string; sku: string | null; price: string; available?: boolean }
+export interface ShopifyProduct { id: number; handle: string; title: string; body_html?: string; variants: ShopifyVariant[] }
 
 /** Singer part numbers in a SKU. House SKUs (repro "PAR-", vendor "P60…", kits) yield nothing. */
 export function normalizeSku(sku: string, skipPrefixes: readonly string[]): string[] {
@@ -11,28 +12,38 @@ export function normalizeSku(sku: string, skipPrefixes: readonly string[]): stri
   for (const raw of sku.split('/')) {
     const s = raw.trim();
     if (!s || skipPrefixes.some((p) => s.toUpperCase().startsWith(p.toUpperCase()))) continue;
-    const m = s.replace(/^pd60-/i, '').match(/^(\d{4,6})(?:-[A-Za-z0-9]+)?$/);
+    const m = s.replace(/^pd60-/i, '').match(/^(\d{4,6})(?:-[A-Za-z0-9 ]+)*$/);
     if (m) out.push(m[1]!);
   }
   return [...new Set(out)];
 }
 
-export function parseShopifyProducts(products: ShopifyProduct[], baseUrl: string, skipPrefixes: readonly string[]): PriceListing[] {
-  const listings: PriceListing[] = [];
-  for (const p of products) {
-    if (/not for (the )?featherweight/i.test(p.title)) continue;
-    const partNumbers = [...new Set(p.variants.flatMap((v) => (v.sku ? normalizeSku(v.sku, skipPrefixes) : [])))];
-    if (partNumbers.length === 0) continue;
-    const prices = p.variants.map((v) => Number(v.price)).filter((n) => Number.isFinite(n) && n > 0);
-    listings.push({
-      externalId: String(p.id),
-      url: `${baseUrl}/products/${p.handle}`,
-      partNumbers,
-      retailPrice: prices.length ? Math.min(...prices) : null,
-      currency: 'USD',
-    });
-  }
-  return listings;
+export function toListing(p: ShopifyProduct, baseUrl: string, skipPrefixes: readonly string[]): ShopListing {
+  const titleMachines = machinesIn(p.title);
+  return {
+    externalId: String(p.id),
+    url: `${baseUrl}/products/${p.handle}`,
+    title: p.title,
+    machines: titleMachines.length ? titleMachines : machinesFromDescription(p.body_html ?? ''),
+    variants: p.variants.map((v) => ({
+      title: !v.title || v.title === 'Default Title' ? null : v.title,
+      sku: v.sku || null,
+      price: Number(v.price) > 0 ? Number(v.price) : null,
+      available: v.available ?? null,
+      partNumbers: v.sku ? normalizeSku(v.sku, skipPrefixes) : [],
+    })),
+  };
+}
+
+const isForFeatherweight = (p: ShopifyProduct) => !/not for (the )?featherweight/i.test(p.title);
+
+/** /products/<handle>.js: like the feed, but with `description` and prices in cents. */
+async function fetchProduct(baseUrl: string, handle: string): Promise<ShopifyProduct> {
+  const p = (await (await politeFetch(`${baseUrl}/products/${handle}.js`)).json()) as Omit<ShopifyProduct, 'variants'> & {
+    description: string;
+    variants: (Omit<ShopifyVariant, 'price'> & { price: number })[];
+  };
+  return { ...p, body_html: p.description, variants: p.variants.map((v) => ({ ...v, price: String(v.price / 100) })) };
 }
 
 export interface ShopifySourceConfig {
@@ -43,27 +54,52 @@ export interface ShopifySourceConfig {
   enabled: boolean;
 }
 
+const handleOf = (url: string) => new URL(url).pathname.match(/\/products\/([^/]+)/)?.[1];
+
 export function createShopifyModule(cfg: ShopifySourceConfig): ScraperModule {
   return {
     name: cfg.name,
     enabled: cfg.enabled,
     async run(env) {
       const result: SourceRunResult = { source: cfg.name, found: 0, added: 0, updated: 0, errors: [] };
-      const listings = new Map<string, PriceListing>();
-      for (const handle of cfg.collections) {
+      const byHandle = new Map<string, ShopifyProduct>();
+      for (const collection of cfg.collections) {
         try {
           for (let page = 1; page <= 20; page++) {
-            const res = await politeFetch(`${cfg.baseUrl}/collections/${handle}/products.json?limit=250&page=${page}`);
+            const res = await politeFetch(`${cfg.baseUrl}/collections/${collection}/products.json?limit=250&page=${page}`);
             const { products } = (await res.json()) as { products: ShopifyProduct[] };
             if (!products?.length) break;
-            for (const l of parseShopifyProducts(products, cfg.baseUrl, cfg.skipPrefixes)) listings.set(l.externalId, l);
+            for (const p of products) if (isForFeatherweight(p)) byHandle.set(p.handle, p);
           }
         } catch (e) {
-          result.errors.push(`${handle}: ${(e as Error).message}`);
+          result.errors.push(`${collection}: ${(e as Error).message}`);
         }
       }
-      result.found = listings.size;
-      if (listings.size) result.updated = (await writePriceSources(env.DATABASE_URL, cfg.name, [...listings.values()])).linked;
+
+      // The identification chart links many parts straight to a product here. Its links are often old handles,
+      // which only the normal product page redirects.
+      const parts = await readKnownParts(env.DATABASE_URL);
+      const chartLinks = new Map<string, string>();
+      for (const url of new Set(parts.map((p) => p.chartUrl))) {
+        if (!url?.startsWith(`${cfg.baseUrl}/products/`)) continue;
+        try {
+          let handle = handleOf(url)!;
+          if (!byHandle.has(handle)) {
+            const page = await politeFetch(url);
+            await page.body?.cancel();
+            handle = handleOf(page.url) ?? handle;
+          }
+          if (!byHandle.has(handle)) byHandle.set(handle, await fetchProduct(cfg.baseUrl, handle));
+          chartLinks.set(url, String(byHandle.get(handle)!.id));
+        } catch (e) {
+          result.errors.push(`${url}: ${(e as Error).message}`);
+        }
+      }
+
+      const listings = [...byHandle.values()].map((p) => toListing(p, cfg.baseUrl, cfg.skipPrefixes));
+      result.found = listings.length;
+      const rows = matchListings(parts, listings, chartLinks);
+      if (rows.length) result.updated = (await writeListings(env.DATABASE_URL, cfg.name, rows)).linked;
       return result;
     },
   };

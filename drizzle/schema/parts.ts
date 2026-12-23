@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, numeric, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, jsonb, numeric, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { categoryEnum, machineEnum, rarityEnum } from './enums';
 
 export const parts = pgTable('parts', {
@@ -28,6 +28,8 @@ export const partSources = pgTable('part_sources', {
   source: text('source').notNull(),
   externalId: text('external_id').notNull(),
   url: text('url').notNull(),
+  title: text('title'), // the shop's product name
+  variants: jsonb('variants'), // [{ title, sku, price, available, matched }], shops only
   retailPrice: numeric('retail_price', { precision: 10, scale: 2 }),
   currency: text('currency').notNull().default('USD'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),

@@ -117,6 +117,8 @@ export interface PartSource {
   id: string;
   source: string;
   url: string;
+  title: string | null;
+  variants: { title: string | null; sku: string | null; price: number | null; available: boolean | null; matched: boolean }[] | null;
   retail_price: number | string | null;
   currency: string;
   last_seen_at: string;

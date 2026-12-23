@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import type { ChartPart, PriceListing } from './types';
+import type { ChartPart, KnownPart, ListingRow } from './types';
 
 export async function writeChartParts(databaseUrl: string, source: string, items: ChartPart[]) {
   const sql = neon(databaseUrl);
@@ -11,11 +11,17 @@ export async function writeChartParts(databaseUrl: string, source: string, items
   return row!.r as { added: number; updated: number };
 }
 
-export async function writePriceSources(databaseUrl: string, source: string, items: PriceListing[]) {
+export async function readKnownParts(databaseUrl: string): Promise<KnownPart[]> {
   const sql = neon(databaseUrl);
-  const payload = items.map((i) => ({
-    external_id: i.externalId, url: i.url, part_numbers: i.partNumbers, retail_price: i.retailPrice, currency: i.currency,
-  }));
-  const [row] = await sql`select public.attach_price_sources(${source}, ${JSON.stringify(payload)}::jsonb) as r`;
+  const rows = await sql`
+    select p.id, array_remove(p.part_number || p.alt_part_numbers, null) as part_numbers,
+           (select s.url from part_sources s where s.part_id = p.id and s.source = 'featherweight-shop-chart' limit 1) as chart_url
+    from parts p`;
+  return rows.map((r) => ({ id: r.id, partNumbers: r.part_numbers, chartUrl: r.chart_url }));
+}
+
+export async function writeListings(databaseUrl: string, source: string, rows: ListingRow[]) {
+  const sql = neon(databaseUrl);
+  const [row] = await sql`select public.attach_shop_listings(${source}, ${JSON.stringify(rows)}::jsonb) as r`;
   return row!.r as { linked: number };
 }

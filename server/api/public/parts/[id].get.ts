@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     from parts where id = ${id}`;
   if (!part) throw createError({ statusCode: 404, message: 'Part not found.' });
   const sources = await sql`
-    select id, source, url, retail_price, currency, last_seen_at
+    select id, source, url, title, variants, retail_price, currency, last_seen_at
     from part_sources where part_id = ${id} order by source`;
   setHeader(event, 'cache-control', 'public, max-age=300');
   return { part, sources };
