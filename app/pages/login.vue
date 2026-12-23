@@ -11,6 +11,17 @@ const busy = ref(false);
 
 const next = computed(() => safeNext(route.query.next));
 
+// Google sends failures back here as ?error=<code>.
+onMounted(() => {
+  const { error } = route.query;
+  if (!error) return;
+  toast.error(
+    error === 'account_not_linked'
+      ? 'That email already has an account here. Sign in with your password instead.'
+      : 'Google sign-in did not finish. Please try again.',
+  );
+});
+
 async function submit() {
   busy.value = true;
   try {
@@ -31,6 +42,7 @@ async function submit() {
     <p class="eyebrow">Welcome back</p>
     <h1 class="display">Sign in</h1>
     <DecoDivider />
+    <GoogleSignIn :next="next" />
     <form class="stack" @submit.prevent="submit">
       <label class="field"><span>Email</span><input v-model="form.email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password</span><input v-model="form.password" type="password" autocomplete="current-password" required></label>

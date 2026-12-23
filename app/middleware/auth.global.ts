@@ -7,6 +7,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   const { session, pending, refresh } = useAuth();
   if (pending.value) await refresh();
+
+  // Back from Google: refresh() has just spent this one-time code, so keep it out of the URL and of `next`.
+  if ('neon_auth_session_verifier' in to.query) {
+    const { neon_auth_session_verifier: _, ...query } = to.query;
+    return navigateTo({ path: to.path, query, hash: to.hash }, { replace: true });
+  }
+
   const isPublic = to.path !== '/parts/suggest' && PUBLIC_ROUTES.some((re) => re.test(to.path));
 
   if (!session.value?.user) {

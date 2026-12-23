@@ -43,11 +43,17 @@ export function useAuth() {
     return result;
   }
 
+  /** Leaves for Google. The visitor comes back to `next`, where the global middleware picks up the session. */
+  function signInGoogle(next: string) {
+    const { origin } = window.location;
+    return client.auth.signIn.social({ provider: 'google', callbackURL: origin + next, errorCallbackURL: `${origin}/login` });
+  }
+
   async function signOut() {
     await client.auth.signOut();
     session.value = null;
     if (import.meta.client) clearAllDrafts(sessionStorage);
   }
 
-  return { session, pending, isLoggedIn: computed(() => !!session.value?.user), refresh, signInEmail, signUpEmail, signOut };
+  return { session, pending, isLoggedIn: computed(() => !!session.value?.user), refresh, signInEmail, signUpEmail, signInGoogle, signOut };
 }

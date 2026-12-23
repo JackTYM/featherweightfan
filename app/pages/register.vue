@@ -41,6 +41,7 @@ async function submit() {
     <p class="eyebrow">Join the collectors</p>
     <h1 class="display">Create an account</h1>
     <DecoDivider />
+    <GoogleSignIn :next="next" />
     <form class="stack" @submit.prevent="submit">
       <label class="field"><span>Email</span><input v-model="form.email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password</span><input v-model="form.password" type="password" autocomplete="new-password" minlength="8" required></label>
