@@ -49,6 +49,16 @@ export default defineNuxtConfig({
     },
   },
   css: ['~/assets/css/tokens.css', '~/assets/css/main.css'],
+  vite: {
+    $client: {
+      build: {
+        rollupOptions: {
+          // A findable name, so the service worker can leave the 3 MB HEIC decoder out of its precache.
+          output: { chunkFileNames: (chunk) => (chunk.name === 'heic-to' ? '_nuxt/heic-to.[hash].js' : '_nuxt/[hash].js') },
+        },
+      },
+    },
+  },
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
@@ -70,6 +80,7 @@ export default defineNuxtConfig({
       // navigation would be served from the precache (random-shit-tracker lesson).
       navigateFallback: null,
       globPatterns: ['**/*.{js,css,html}'],
+      globIgnores: ['**/heic-to.*.js'],
       runtimeCaching: [
         {
           urlPattern: ({ request }) => request.mode === 'navigate',

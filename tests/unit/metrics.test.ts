@@ -39,8 +39,8 @@ describe('staleness', () => {
   it('cutoff is exactly two years back', () => {
     expect(staleCutoff(NOW)).toBe('2024-12-21');
   });
-  it('no valuation is stale', () => {
-    expect(isValuationStale(entry(), NOW)).toBe(true);
+  it('an entry with no valuation is not stale', () => {
+    expect(isValuationStale(entry(), NOW)).toBe(false);
   });
   it('latest valuation on the cutoff day is not stale', () => {
     expect(isValuationStale(entry({ valuations: [val('2024-12-21', 5)] }), NOW)).toBe(false);
@@ -69,11 +69,14 @@ describe('matchesTidyFilter', () => {
       studio_collection_entries: [{ collection_id: 'c' }],
     });
     expect(matchesTidyFilter(tidy, 'no-photo', NOW)).toBe(false);
+    expect(matchesTidyFilter(tidy, 'no-value', NOW)).toBe(false);
     expect(matchesTidyFilter(tidy, 'stale-value', NOW)).toBe(false);
     expect(matchesTidyFilter(tidy, 'no-collection', NOW)).toBe(false);
     const messy = entry();
     expect(matchesTidyFilter(messy, 'no-photo', NOW)).toBe(true);
-    expect(matchesTidyFilter(messy, 'stale-value', NOW)).toBe(true);
+    expect(matchesTidyFilter(messy, 'no-value', NOW)).toBe(true);
+    expect(matchesTidyFilter(messy, 'stale-value', NOW)).toBe(false);
+    expect(matchesTidyFilter(entry({ valuations: [val('2020-01-01', 5)] }), 'stale-value', NOW)).toBe(true);
     expect(matchesTidyFilter(messy, 'no-collection', NOW)).toBe(true);
   });
 });
@@ -96,7 +99,8 @@ describe('computeMetrics', () => {
     expect(m.byCategory['Common Basic']).toBe(1);
     expect(m.byCategory.Set).toBe(0);
     expect(m.noPhoto).toBe(2);
-    expect(m.staleValuation).toBe(2);
+    expect(m.noValuation).toBe(1);
+    expect(m.staleValuation).toBe(1);
     expect(m.notInCollection).toBe(2);
   });
   it('handles an empty collection', () => {

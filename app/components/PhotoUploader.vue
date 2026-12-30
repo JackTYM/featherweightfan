@@ -87,7 +87,7 @@ const cropSrc = computed(() => (cropping.value ? `${photoUrl(cropping.value.r2_k
       <li v-if="!photos.length && !uploading.length && partId && partPhoto"><LinkedPartPhoto :part-id="partId" :url="partPhoto" /></li>
       <PhotoAdder :disabled="!!replacing" @add="onAdd" />
     </ul>
-    <p class="muted hint">The first photo becomes the card image. JPEG, PNG or WebP up to 15 MB each.</p>
+    <p class="muted hint">The first photo becomes the card image. JPEG, PNG, iPhone HEIC and most other photo types, up to 15 MB each.</p>
     <PhotoCropper v-if="cropping" :src="cropSrc" filename="photo.jpg" title="Adjust crop" @close="cropping = null" @whole="cropping = null" @crop="onCrop" />
   </section>
 </template>

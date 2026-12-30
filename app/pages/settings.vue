@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ownedAvatarKey } from '#shared/uploads';
+import { PHOTO_ACCEPT, ownedAvatarKey } from '#shared/uploads';
 
 useSeoMeta({ title: 'Settings · FeatherweightFan.com' });
 const toast = useToast();
@@ -107,7 +107,7 @@ async function logout() {
       </div>
     </form>
     <div v-if="!setup" class="panel stack">
-      <label class="field"><span>Avatar (JPEG, PNG or WebP)</span><input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingAvatar" @change="onAvatar"></label>
+      <label class="field"><span>Avatar</span><input type="file" :accept="PHOTO_ACCEPT" :disabled="uploadingAvatar" @change="onAvatar"></label>
       <div><button class="btn" type="button" @click="logout">Sign out</button></div>
     </div>
   </section>

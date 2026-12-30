@@ -29,7 +29,8 @@ const visible = computed(() =>
 );
 const TIDY_LABELS: Record<TidyFilter, string> = {
   'no-photo': 'with no photograph',
-  'stale-value': 'with valuations over two years old (or none)',
+  'no-value': 'with no valuation',
+  'stale-value': 'with valuations over two years old',
   'no-collection': 'not in any collection yet',
 };
 

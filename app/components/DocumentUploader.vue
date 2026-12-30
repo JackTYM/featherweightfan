@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EntryDocument } from '#shared/types';
+import { PHOTO_ACCEPT } from '#shared/uploads';
 
 const props = withDefaults(defineProps<{ entryId: string; readonly?: boolean }>(), { readonly: false });
 const toast = useToast();
@@ -58,7 +59,7 @@ async function drop(doc: EntryDocument) {
     <p v-else class="muted">No documents yet, e.g. instruction sheets, receipts or provenance letters.</p>
     <label v-if="!readonly" class="field">
       <span>Add documents</span>
-      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple :disabled="busy" @change="onFiles">
+      <input type="file" :accept="`application/pdf,${PHOTO_ACCEPT}`" multiple :disabled="busy" @change="onFiles">
     </label>
   </section>
 </template>

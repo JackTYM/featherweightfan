@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{ metrics: CollectionMetrics; linkBase?: 
 const max = computed(() => Math.max(1, ...RARITIES.map((r) => props.metrics.byRarity[r])));
 const tidy = computed<{ key: TidyFilter; label: string; count: number }[]>(() => [
   { key: 'no-photo', label: 'With no photograph', count: props.metrics.noPhoto },
+  { key: 'no-value', label: 'With no valuation', count: props.metrics.noValuation },
   { key: 'stale-value', label: 'Valuations over two years old', count: props.metrics.staleValuation },
   { key: 'no-collection', label: 'Not in any collection yet', count: props.metrics.notInCollection },
 ]);

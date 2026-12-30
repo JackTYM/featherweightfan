@@ -38,7 +38,7 @@ onBeforeUnmount(() => photos.value.forEach(unstagePhoto));
       <li v-if="!photos.length && partId && partPhoto"><LinkedPartPhoto :part-id="partId" :url="partPhoto" /></li>
       <PhotoAdder :disabled="disabled" @add="add" />
     </ul>
-    <p class="muted hint">Choose one or several. They upload when you save the entry. JPEG, PNG or WebP up to 15 MB each.</p>
+    <p class="muted hint">Choose one or several. They upload when you save the entry. JPEG, PNG, iPhone HEIC and most other photo types, up to 15 MB each.</p>
     <PhotoCropper v-if="cropping" :src="cropping.originalUrl" :filename="cropping.original.name" title="Adjust crop"
       @close="cropping = null" @whole="recrop(cropping.original)" @crop="recrop" />
   </section>

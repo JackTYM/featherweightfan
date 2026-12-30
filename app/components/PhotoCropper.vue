@@ -120,7 +120,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fit));
       <div ref="frameEl" class="frame" tabindex="0" role="group" aria-label="Photo position. Use the arrow keys to move the photo."
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
         @keydown.left.prevent="nudge(12, 0)" @keydown.right.prevent="nudge(-12, 0)" @keydown.up.prevent="nudge(0, 12)" @keydown.down.prevent="nudge(0, -12)">
-        <img ref="imgEl" :src="src" alt="" crossorigin="anonymous" draggable="false" :class="{ ready }"
+        <img ref="imgEl" :src="src || undefined" alt="" crossorigin="anonymous" draggable="false" :class="{ ready }"
           :style="{ width: `${natural.w}px`, height: `${natural.h}px`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }"
           @load="onLoad" @error="failed = true">
         <p v-if="failed || !ready" class="muted" role="status">{{ failed ? 'That photo could not be opened.' : 'Loading…' }}</p>

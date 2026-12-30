@@ -1,24 +1,28 @@
 import { describe, it, expect } from 'vitest';
-import { validateUpload, objectKey, isOwnedKey, ownedAvatarKey, sanitizeFilename, HEIC_MESSAGE, MAX_PHOTO_BYTES, MAX_DOCUMENT_BYTES } from '../../shared/uploads';
+import { validateUpload, objectKey, isOwnedKey, ownedAvatarKey, sanitizeFilename, isHeic, MAX_PHOTO_BYTES, MAX_DOCUMENT_BYTES } from '../../shared/uploads';
 
 describe('validateUpload', () => {
-  it('rejects HEIC by type or extension with the convert message', () => {
-    expect(validateUpload('photo', 'image/heic', 1000, 'IMG_1.HEIC')).toBe(HEIC_MESSAGE);
-    expect(validateUpload('photo', '', 1000, 'IMG_1.heic')).toBe(HEIC_MESSAGE);
+  it('stores only types every browser shows; the rest are converted before upload', () => {
+    for (const type of ['image/heic', 'image/avif', 'image/svg+xml', '']) expect(validateUpload('photo', type, 1000)).toMatch(/JPEG, PNG or WebP/);
+  });
+  it('knows HEIC by type or extension', () => {
+    expect(isHeic('image/heic', 'photo')).toBe(true);
+    expect(isHeic('', 'IMG_1.HEIC')).toBe(true);
+    expect(isHeic('image/jpeg', 'IMG_1.jpg')).toBe(false);
   });
   it('accepts allowed photos within the limit', () => {
-    expect(validateUpload('photo', 'image/jpeg', MAX_PHOTO_BYTES, 'a.jpg')).toBeNull();
-    expect(validateUpload('avatar', 'image/webp', 2000, 'a.webp')).toBeNull();
+    expect(validateUpload('photo', 'image/jpeg', MAX_PHOTO_BYTES)).toBeNull();
+    expect(validateUpload('avatar', 'image/webp', 2000)).toBeNull();
   });
   it('rejects oversize, empty and wrong-type photos', () => {
-    expect(validateUpload('photo', 'image/jpeg', MAX_PHOTO_BYTES + 1, 'a.jpg')).toMatch(/too large.*15 MB/);
-    expect(validateUpload('photo', 'image/jpeg', 0, 'a.jpg')).toMatch(/empty/);
-    expect(validateUpload('photo', 'application/pdf', 10, 'a.pdf')).toMatch(/JPEG, PNG or WebP/);
+    expect(validateUpload('photo', 'image/jpeg', MAX_PHOTO_BYTES + 1)).toMatch(/too large.*15 MB/);
+    expect(validateUpload('photo', 'image/jpeg', 0)).toMatch(/empty/);
+    expect(validateUpload('photo', 'application/pdf', 10)).toMatch(/JPEG, PNG or WebP/);
   });
   it('allows PDFs as documents up to 25 MB', () => {
-    expect(validateUpload('document', 'application/pdf', MAX_DOCUMENT_BYTES, 'manual.pdf')).toBeNull();
-    expect(validateUpload('document', 'application/pdf', MAX_DOCUMENT_BYTES + 1, 'manual.pdf')).toMatch(/25 MB/);
-    expect(validateUpload('document', 'text/html', 10, 'x.html')).toMatch(/PDF/);
+    expect(validateUpload('document', 'application/pdf', MAX_DOCUMENT_BYTES)).toBeNull();
+    expect(validateUpload('document', 'application/pdf', MAX_DOCUMENT_BYTES + 1)).toMatch(/25 MB/);
+    expect(validateUpload('document', 'text/html', 10)).toMatch(/PDF/);
   });
 });
 

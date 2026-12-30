@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PartPhoto } from '#shared/types';
+import { PHOTO_ACCEPT } from '#shared/uploads';
 
 const props = defineProps<{ partId: string; partName: string; photos: PartPhoto[]; shopPhotos: { url: string; shop: string; listing: string }[] }>();
 const toast = useToast();
@@ -77,7 +78,7 @@ async function takeDown(photo: PartPhoto) {
     <template v-if="isLoggedIn && profile">
       <label class="check"><input v-model="mine" type="checkbox"> I took this photo, and it can be shown here with my username, @{{ profile.username }}</label>
       <label class="field"><span>Add a photo of this part</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="!mine || busy" @change="onFile"></label>
+        <input type="file" :accept="PHOTO_ACCEPT" :disabled="!mine || busy" @change="onFile"></label>
       <p v-if="busy" class="muted" role="status">Uploading…</p>
     </template>
     <p v-else><NuxtLink :to="{ path: '/login', query: { next: `/parts/${partId}` } }">Sign in to add a photo</NuxtLink></p>

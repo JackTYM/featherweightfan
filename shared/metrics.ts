@@ -17,19 +17,22 @@ export function staleCutoff(now: Date, years = STALE_VALUATION_YEARS): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The latest valuation is old. An entry that was never valued is not stale; it has its own tidy filter. */
 export function isValuationStale(entry: Pick<EntryWithRelations, 'valuations'>, now: Date): boolean {
   const latest = latestValuation(entry.valuations);
-  return !latest || latest.valued_on < staleCutoff(now);
+  return !!latest && latest.valued_on < staleCutoff(now);
 }
 
-export type TidyFilter = 'no-photo' | 'stale-value' | 'no-collection';
-export const TIDY_FILTERS: readonly TidyFilter[] = ['no-photo', 'stale-value', 'no-collection'];
+export type TidyFilter = 'no-photo' | 'no-value' | 'stale-value' | 'no-collection';
+export const TIDY_FILTERS: readonly TidyFilter[] = ['no-photo', 'no-value', 'stale-value', 'no-collection'];
 export const isTidyFilter = (v: unknown): v is TidyFilter => (TIDY_FILTERS as readonly unknown[]).includes(v);
 
 export function matchesTidyFilter(entry: EntryWithRelations, filter: TidyFilter, now: Date): boolean {
   switch (filter) {
     case 'no-photo':
       return entry.entry_photos.length === 0;
+    case 'no-value':
+      return entry.valuations.length === 0;
     case 'stale-value':
       return isValuationStale(entry, now);
     case 'no-collection':
@@ -55,6 +58,7 @@ export interface CollectionMetrics {
   unrated: number;
   byCategory: Record<Category, number>;
   noPhoto: number;
+  noValuation: number;
   staleValuation: number;
   notInCollection: number;
 }
@@ -68,6 +72,7 @@ export function computeMetrics(entries: readonly EntryWithRelations[], now: Date
     unrated: 0,
     byCategory: Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>,
     noPhoto: 0,
+    noValuation: 0,
     staleValuation: 0,
     notInCollection: 0,
   };
@@ -79,6 +84,7 @@ export function computeMetrics(entries: readonly EntryWithRelations[], now: Date
     else m.unrated++;
     for (const c of e.categories) m.byCategory[c]++;
     if (matchesTidyFilter(e, 'no-photo', now)) m.noPhoto++;
+    if (matchesTidyFilter(e, 'no-value', now)) m.noValuation++;
     if (matchesTidyFilter(e, 'stale-value', now)) m.staleValuation++;
     if (matchesTidyFilter(e, 'no-collection', now)) m.notInCollection++;
   }

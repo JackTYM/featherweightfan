@@ -8,9 +8,8 @@ export const DOCUMENT_TYPES = ['application/pdf', ...PHOTO_TYPES] as const;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 
-export const HEIC_MESSAGE =
-  'iPhone HEIC photos are not supported yet. Please convert the photo to JPEG and upload it again ' +
-  '(on iPhone: Settings > Camera > Formats > Most Compatible).';
+/** For file inputs. Browsers convert anything outside PHOTO_TYPES before upload; some do not know HEIC is an image. */
+export const PHOTO_ACCEPT = 'image/*,.heic,.heif';
 
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
@@ -18,17 +17,19 @@ export function isHeic(contentType: string, filename: string): boolean {
   return /^image\/hei[cf]/i.test(contentType) || /\.hei[cf]$/i.test(filename);
 }
 
-/** Returns a user-facing problem, or null when the file is acceptable. */
-export function validateUpload(kind: UploadKind, contentType: string, size: number, filename: string): string | null {
-  if (isHeic(contentType, filename)) return HEIC_MESSAGE;
+export function sizeProblem(kind: UploadKind, size: number): string | null {
+  if (!Number.isInteger(size) || size <= 0) return 'The file is empty.';
+  const max = kind === 'document' ? MAX_DOCUMENT_BYTES : MAX_PHOTO_BYTES;
+  return size > max ? `That file is too large (limit ${mb(max)}).` : null;
+}
+
+/** Returns a user-facing problem, or null when the file can be stored as it is. */
+export function validateUpload(kind: UploadKind, contentType: string, size: number): string | null {
   const allowed: readonly string[] = kind === 'document' ? DOCUMENT_TYPES : PHOTO_TYPES;
   if (!allowed.includes(contentType)) {
     return kind === 'document' ? 'Documents must be PDF, JPEG, PNG or WebP files.' : 'Photos must be JPEG, PNG or WebP files.';
   }
-  if (!Number.isInteger(size) || size <= 0) return 'The file is empty.';
-  const max = kind === 'document' ? MAX_DOCUMENT_BYTES : MAX_PHOTO_BYTES;
-  if (size > max) return `That file is too large (limit ${mb(max)}).`;
-  return null;
+  return sizeProblem(kind, size);
 }
 
 /** Strips directories and unsafe characters so a filename can never add a path segment. */

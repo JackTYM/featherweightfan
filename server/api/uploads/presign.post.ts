@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if (typeof filename !== 'string' || typeof contentType !== 'string' || typeof size !== 'number') {
     throw createError({ statusCode: 400, message: 'filename, contentType and size are required.' });
   }
-  const problem = validateUpload(kind, contentType, size, filename);
+  const problem = validateUpload(kind, contentType, size);
   if (problem) throw createError({ statusCode: 400, message: problem });
 
   let targetId: string | null = null;

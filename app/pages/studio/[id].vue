@@ -11,7 +11,6 @@ const { ensureLiveSession } = useSaveGuard();
 const collection = ref<StudioCollection | null>(null);
 const entries = ref<EntryWithRelations[]>([]);
 const form = reactive({ name: '', description: '' });
-const toAdd = ref('');
 const loading = ref(true);
 useSeoMeta({ title: () => `${collection.value?.name ?? 'Collection'} · The Studio` });
 
@@ -33,7 +32,6 @@ const members = computed(() =>
     .filter((e): e is EntryWithRelations => !!e),
 );
 const candidates = computed(() => entries.value.filter((e) => !members.value.some((m) => m.id === e.id)));
-const optionLabel = (e: EntryWithRelations) => (e.part_number ? `${e.name} (${e.part_number})` : e.name);
 
 function setMembers(ids: string[]) {
   if (collection.value) collection.value.studio_collection_entries = ids.map((entry_id, sort_order) => ({ entry_id, sort_order }));
@@ -51,13 +49,20 @@ async function save() {
   }
 }
 
-async function add() {
-  if (!toAdd.value) return;
+function forget(entryId: string) {
+  const c = collection.value;
+  if (c) c.studio_collection_entries = c.studio_collection_entries.filter((m) => m.entry_id !== entryId);
+}
+
+/** Shown at once, and taken back out if saving fails. */
+async function add(entry: EntryWithRelations) {
+  const c = collection.value!;
+  const sort_order = nextSortOrder(c.studio_collection_entries);
+  c.studio_collection_entries = [...c.studio_collection_entries, { entry_id: entry.id, sort_order }];
   try {
-    await studio.addEntry(id, toAdd.value, nextSortOrder(collection.value?.studio_collection_entries ?? []));
-    setMembers([...members.value.map((m) => m.id), toAdd.value]);
-    toAdd.value = '';
+    await studio.addEntry(id, entry.id, sort_order);
   } catch (e) {
+    forget(entry.id);
     toast.error(errorMessage(e));
   }
 }
@@ -80,7 +85,7 @@ async function move(i: number, dir: -1 | 1) {
 async function drop(entryId: string) {
   try {
     await studio.removeEntry(id, entryId);
-    setMembers(members.value.map((m) => m.id).filter((x) => x !== entryId));
+    forget(entryId);
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -122,13 +127,11 @@ async function destroy() {
       </li>
     </ol>
     <p v-else class="muted">No entries in this collection yet.</p>
-    <form v-if="candidates.length" class="panel form-grid" @submit.prevent="add">
-      <label class="field">
-        <span>Add an entry</span>
-        <select v-model="toAdd"><option value="">Choose…</option><option v-for="e in candidates" :key="e.id" :value="e.id">{{ optionLabel(e) }}</option></select>
-      </label>
-      <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="!toAdd">Add to collection</button></div>
-    </form>
+    <section class="panel stack" aria-labelledby="add-heading">
+      <h2 id="add-heading" class="eyebrow">Add from your catalogue</h2>
+      <EntryChooser v-if="candidates.length" :entries="candidates" @add="add" />
+      <p v-else class="muted none">{{ entries.length ? 'Everything in your catalogue is in this collection.' : 'Your catalogue is empty.' }} <NuxtLink to="/entry/new">Add an item</NuxtLink></p>
+    </section>
     <div><button class="btn" type="button" @click="destroy">Delete collection</button></div>
   </section>
 </template>
@@ -139,6 +142,7 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .members li { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 14px; align-items: center; padding: 8px; background: var(--paper); border: 1px solid var(--rule); }
 .members img, .ph { width: 56px; height: 56px; object-fit: cover; background: var(--blush-wash); display: block; }
 .name { font-size: 1.2rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.none { margin: 0; }
 .tools { display: flex; gap: 4px; }
 .tools .btn { padding: 6px 8px; font-size: 0.78rem; }
 @media (max-width: 600px) { .members li { grid-template-columns: 48px 1fr; } .tools { grid-column: 1 / -1; } }

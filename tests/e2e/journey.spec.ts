@@ -39,8 +39,7 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await page.getByLabel('Collection name').fill('Hemmers');
   await page.getByRole('button', { name: 'Create collection' }).click();
   await page.getByRole('link', { name: /Hemmers/ }).click();
-  await page.getByLabel('Add an entry').selectOption({ label: 'Adjustable Hemmer (35931)' });
-  await page.getByRole('button', { name: 'Add to collection' }).click();
+  await page.getByRole('button', { name: 'Add Adjustable Hemmer (35931)' }).click();
   await expect(page.getByRole('list', { name: 'Entries in this collection' }).getByText('Adjustable Hemmer')).toBeVisible();
 
   await page.goto('/collection');

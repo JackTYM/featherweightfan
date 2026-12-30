@@ -8,11 +8,11 @@ export function useDocuments() {
       return unwrap(await client.from('entry_documents').select('*').eq('entry_id', entryId).order('created_at'));
     },
     async add(entryId: string, file: File): Promise<EntryDocument> {
-      const { key } = await upload('document', entryId, file);
+      const { key, stored } = await upload('document', entryId, file);
       try {
         return unwrap(
           await client.from('entry_documents')
-            .insert({ entry_id: entryId, r2_key: key, filename: file.name, mime: file.type, size_bytes: file.size })
+            .insert({ entry_id: entryId, r2_key: key, filename: stored.name, mime: stored.type, size_bytes: stored.size })
             .select().single(),
         );
       } catch (e) {

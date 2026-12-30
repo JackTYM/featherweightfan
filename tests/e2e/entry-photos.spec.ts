@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { neon } from '@neondatabase/serverless';
 import { expect, test } from '@playwright/test';
-import { PHOTO } from './photoFixture';
+import { HEIC, PHOTO } from './photoFixture';
 
 const env = parseEnv(readFileSync('.env.test', 'utf8'));
 const sql = neon(env.DATABASE_URL_UNPOOLED!);
@@ -34,7 +34,10 @@ test('an entry shows its part’s photo until it has cropped photos of its own',
 
     await page.goto(`/entry/new?part=${part!.id}`);
     await expect(page.getByLabel('Part name', { exact: true })).not.toHaveValue(''); // filled in from the part
-    await page.getByLabel('Add photos').setInputFiles(['a.jpg', 'b.jpg', 'c.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: PHOTO })));
+    await page.getByLabel('Add photos').setInputFiles([
+      ...['a.jpg', 'b.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: PHOTO })),
+      { name: 'IMG_1.HEIC', mimeType: 'image/heic', buffer: HEIC },
+    ]);
     await expect(page.getByRole('heading', { name: 'Crop photo 1 of 3' })).toBeVisible();
     await page.getByRole('button', { name: 'Use this crop' }).click();
     await expect(page.getByRole('heading', { name: 'Crop photo 2 of 3' })).toBeVisible();
