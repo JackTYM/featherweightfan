@@ -25,11 +25,10 @@ async function load() {
 }
 onMounted(load);
 
-function coverKey(c: StudioCollection): string | null {
+function cover(c: StudioCollection): string | null {
   const first = [...c.studio_collection_entries].sort((a, b) => a.sort_order - b.sort_order)[0];
   const entry = first && entries.value.find((e) => e.id === first.entry_id);
-  const photo = entry && [...entry.entry_photos].sort((a, b) => a.sort_order - b.sort_order)[0];
-  return photo?.r2_key ?? null;
+  return entry ? entryCover(entry) : null;
 }
 
 const creating = ref(false);
@@ -57,7 +56,7 @@ async function createOne() {
     <form class="panel form-grid" @submit.prevent="createOne">
       <label class="field"><span>Collection name</span><input v-model="form.name" type="text" maxlength="200"></label>
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
-      <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="creating">Create collection</button></div>
+      <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="creating || loading">Create collection</button></div>
     </form>
     <p v-if="loading" class="muted">Loading…</p>
     <LoadError v-else-if="loadError" what="collections" :message="loadError" @retry="load" />
@@ -65,7 +64,7 @@ async function createOne() {
     <div v-else class="grid">
       <NuxtLink v-for="c in collections" :key="c.id" :to="`/studio/${c.id}`" class="coll">
         <div class="cover">
-          <img v-if="coverKey(c)" :src="thumbUrl(photoUrl(coverKey(c)!), 480)" alt="">
+          <img v-if="cover(c)" :src="thumbUrl(cover(c)!, 480)" alt="">
           <FFMonogram v-else :size="48" />
         </div>
         <h2 class="serif">{{ c.name }}</h2>

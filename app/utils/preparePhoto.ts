@@ -1,11 +1,11 @@
-const MAX_EDGE = 2400;
+export const MAX_PHOTO_EDGE = 2400;
 
 /** Redraws a photo as a JPEG. That drops its metadata (phones embed where it was taken) and caps its size. */
 export async function preparePhoto(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file).catch(() => {
     throw new Error('That file could not be read as a photo.');
   });
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));

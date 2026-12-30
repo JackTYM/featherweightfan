@@ -31,6 +31,7 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await expect(page).toHaveURL(/\/entry\/[0-9a-f-]+\/edit$/);
 
   await page.getByLabel('Add photos').setInputFiles({ name: 'hemmer.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await page.getByRole('button', { name: 'Use this crop' }).click();
   await expect(page.getByRole('img', { name: 'Photo 1' })).toBeVisible();
   await expectNoLocation(request, page.getByRole('img', { name: 'Photo 1' }));
 

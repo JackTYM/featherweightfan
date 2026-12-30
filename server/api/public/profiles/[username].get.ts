@@ -26,6 +26,10 @@ export default defineEventHandler(async (event) => {
                      from studio_collection_entries s where s.entry_id = e.id), '[]'::json) as studio_collection_entries
     from entries e where e.user_id = ${profile.id}
     order by e.created_at desc`;
+  if (entries.some((e) => e.part_id && !e.entry_photos.length)) {
+    const covers = await partCovers(event);
+    for (const e of entries) e.part_photo = covers[e.part_id] ?? null;
+  }
   const collections = await sql`
     select c.id, c.user_id, c.name, c.description, c.created_at,
            coalesce((select json_agg(json_build_object('entry_id', s.entry_id, 'sort_order', s.sort_order) order by s.sort_order)

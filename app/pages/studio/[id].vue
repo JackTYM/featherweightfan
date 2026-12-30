@@ -34,7 +34,6 @@ const members = computed(() =>
 );
 const candidates = computed(() => entries.value.filter((e) => !members.value.some((m) => m.id === e.id)));
 const optionLabel = (e: EntryWithRelations) => (e.part_number ? `${e.name} (${e.part_number})` : e.name);
-const cover = (e: EntryWithRelations) => [...e.entry_photos].sort((a, b) => a.sort_order - b.sort_order)[0];
 
 function setMembers(ids: string[]) {
   if (collection.value) collection.value.studio_collection_entries = ids.map((entry_id, sort_order) => ({ entry_id, sort_order }));
@@ -111,7 +110,7 @@ async function destroy() {
     </form>
     <ol v-if="members.length" class="members" aria-label="Entries in this collection">
       <li v-for="(e, i) in members" :key="e.id">
-        <img v-if="cover(e)" :src="thumbUrl(photoUrl(cover(e)!.r2_key), 160)" alt="">
+        <img v-if="entryCover(e)" :src="thumbUrl(entryCover(e)!, 160)" alt="">
         <span v-else class="ph" aria-hidden="true" />
         <NuxtLink :to="`/entry/${e.id}`" class="serif name">{{ e.name }}</NuxtLink>
         <span class="muted">{{ e.part_number ? `No. ${e.part_number}` : '' }}</span>

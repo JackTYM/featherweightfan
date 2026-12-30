@@ -72,6 +72,7 @@ export interface EntryLink {
 export interface EntryWithRelations extends Entry {
   valuations: Valuation[];
   entry_photos: EntryPhoto[];
+  part_photo?: string | null; // URL of the linked part's photo, shown while the entry has none of its own
   studio_collection_entries: { collection_id: string }[];
 }
 

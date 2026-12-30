@@ -2,38 +2,53 @@
 import { nextSortOrder } from '#shared/ordering';
 import type { EntryPhoto } from '#shared/types';
 
-const props = defineProps<{ entryId: string; initial: EntryPhoto[] }>();
+const props = defineProps<{ entryId: string; initial: EntryPhoto[]; partId: string | null; partPhoto: string | null }>();
 const toast = useToast();
-const { add, remove, reorder } = usePhotos();
+const { add, remove, replace, reorder } = usePhotos();
 const { ensureLiveSession } = useSaveGuard();
 const photos = ref<EntryPhoto[]>([...props.initial].sort((a, b) => a.sort_order - b.sort_order));
-const busy = ref(false);
+const uploading = ref<string[]>([]); // previews of photos on their way up
+const cropping = ref<EntryPhoto | null>(null);
+const replacing = ref<string | null>(null);
 
-async function onFiles(ev: Event) {
-  const input = ev.target as HTMLInputElement;
-  const files = [...(input.files ?? [])];
-  input.value = '';
-  if (!files.length || !(await ensureLiveSession())) return;
-  busy.value = true;
-  for (const file of files) {
+let last = Promise.resolve(); // one at a time, so each photo takes the next place in the order
+function onAdd(file: File) {
+  const preview = URL.createObjectURL(file);
+  uploading.value.push(preview);
+  last = last.then(async () => {
     try {
-      photos.value.push(await add(props.entryId, file, nextSortOrder(photos.value)));
+      if (await ensureLiveSession()) photos.value.push(await add(props.entryId, file, nextSortOrder(photos.value)));
     } catch (e) {
       toast.error(`${file.name}: ${errorMessage(e)}`);
+    } finally {
+      uploading.value = uploading.value.filter((u) => u !== preview);
+      URL.revokeObjectURL(preview);
     }
-  }
-  busy.value = false;
+  });
 }
 
-async function move(i: number, dir: -1 | 1) {
-  const j = i + dir;
-  if (j < 0 || j >= photos.value.length) return;
+async function onCrop(file: File) {
+  const old = cropping.value!;
+  cropping.value = null;
+  replacing.value = old.id;
+  try {
+    if (!(await ensureLiveSession())) return;
+    const fresh = await replace(props.entryId, old, file);
+    photos.value = photos.value.map((p) => (p.id === old.id ? fresh : p));
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    replacing.value = null;
+  }
+}
+
+async function move(i: number, j: number) {
   const previous = photos.value;
   const next = [...previous];
   [next[i], next[j]] = [next[j]!, next[i]!];
-  photos.value = next;
+  photos.value = next.map((p, sort_order) => ({ ...p, sort_order }));
   try {
-    await reorder(next);
+    await reorder(photos.value);
   } catch (e) {
     photos.value = previous; // the saved order is unknown after a partial failure; show what we last knew
     toast.error(errorMessage(e));
@@ -49,34 +64,34 @@ async function drop(photo: EntryPhoto) {
     toast.error(errorMessage(e));
   }
 }
+
+// Its own URL: the browser may hold a copy of the plain one that was fetched without CORS, which a canvas cannot use.
+const cropSrc = computed(() => (cropping.value ? `${photoUrl(cropping.value.r2_key)}?crop=${window.location.host}` : ''));
 </script>
 
 <template>
   <section class="panel stack" aria-labelledby="photos-heading">
     <h2 id="photos-heading" class="eyebrow">Photographs</h2>
-    <ul v-if="photos.length" class="photos">
+    <ul class="photo-grid">
       <li v-for="(p, i) in photos" :key="p.id">
-        <img :src="thumbUrl(photoUrl(p.r2_key), 320)" :alt="`Photo ${i + 1}`">
-        <div class="tools">
-          <button type="button" class="btn btn-quiet" :disabled="i === 0" :aria-label="`Move photo ${i + 1} earlier`" @click="move(i, -1)">←</button>
-          <button type="button" class="btn btn-quiet" :disabled="i === photos.length - 1" :aria-label="`Move photo ${i + 1} later`" @click="move(i, 1)">→</button>
-          <button type="button" class="btn btn-quiet" :aria-label="`Remove photo ${i + 1}`" @click="drop(p)">Remove</button>
+        <div class="shot" :class="{ busy: replacing === p.id }">
+          <img :src="thumbUrl(photoUrl(p.r2_key), 480)" :alt="`Photo ${i + 1}`">
+          <span v-if="i === 0" class="tag">Cover</span>
+          <span v-if="replacing === p.id" class="status" role="status">Saving…</span>
         </div>
+        <PhotoTools :index="i" :count="photos.length" :disabled="!!replacing || !!uploading.length" @move="(j) => move(i, j)" @crop="cropping = p" @remove="drop(p)" />
       </li>
+      <li v-for="url in uploading" :key="url">
+        <div class="shot busy"><img :src="url" alt=""><span class="status" role="status">Uploading…</span></div>
+      </li>
+      <li v-if="!photos.length && !uploading.length && partId && partPhoto"><LinkedPartPhoto :part-id="partId" :url="partPhoto" /></li>
+      <PhotoAdder :disabled="!!replacing" @add="onAdd" />
     </ul>
-    <p v-else class="muted">No photographs yet. The first one becomes the card image.</p>
-    <label class="field">
-      <span>Add photos</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="busy" @change="onFiles">
-    </label>
-    <p class="muted hint">JPEG, PNG or WebP up to 15 MB each. iPhone HEIC photos need converting to JPEG first.</p>
+    <p class="muted hint">The first photo becomes the card image. JPEG, PNG or WebP up to 15 MB each.</p>
+    <PhotoCropper v-if="cropping" :src="cropSrc" filename="photo.jpg" title="Adjust crop" @close="cropping = null" @whole="cropping = null" @crop="onCrop" />
   </section>
 </template>
 
 <style scoped>
-.photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--rule); background: var(--blush-wash); }
-.tools { display: flex; gap: 4px; margin-top: 6px; }
-.tools .btn { padding: 6px 8px; font-size: 0.78rem; }
-.hint { font-size: 0.82rem; }
+.hint { margin: 0; font-size: 0.82rem; }
 </style>

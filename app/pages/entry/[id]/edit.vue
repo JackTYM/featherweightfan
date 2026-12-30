@@ -11,6 +11,7 @@ const { ensureLiveSession } = useSaveGuard();
 const entry = ref<EntryWithRelations | null>(null);
 const draft = reactive(emptyEntryDraft());
 const { restoreDraft, clearDraft, discardDraft, restored } = useFormDraft(`entry-edit-${id}`, draft);
+const covers = ref<Record<string, string>>({});
 const loading = ref(true);
 const { loadError, handleLoadError } = useLoadError();
 const saving = ref(false);
@@ -32,6 +33,7 @@ async function load() {
   }
 }
 onMounted(load);
+onMounted(async () => { covers.value = await fetchPartCovers(); });
 
 async function save() {
   if (saving.value) return;
@@ -79,7 +81,7 @@ async function destroy() {
     </div>
     <p v-if="restored" class="muted" role="status">Restored your unsaved changes. <button type="button" class="link-button" @click="discardDraft">Discard draft</button></p>
     <DecoDivider />
-    <PhotoUploader :entry-id="id" :initial="entry.entry_photos" />
+    <PhotoUploader :entry-id="id" :initial="entry.entry_photos" :part-id="draft.part_id" :part-photo="covers[draft.part_id ?? ''] ?? null" />
     <form class="panel stack" @submit.prevent="save">
       <EntryForm v-model="draft" />
       <div class="row"><button class="btn btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button></div>

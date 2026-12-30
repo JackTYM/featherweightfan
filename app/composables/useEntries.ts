@@ -9,12 +9,19 @@ export function useEntries() {
   const client = useNeonClient();
   const { removeObject } = useR2Upload();
 
+  async function withPartPhotos(entries: EntryWithRelations[]): Promise<EntryWithRelations[]> {
+    if (!entries.some((e) => e.part_id && !e.entry_photos.length)) return entries;
+    const covers = await fetchPartCovers();
+    return entries.map((e) => ({ ...e, part_photo: covers[e.part_id ?? ''] ?? null }));
+  }
+
   return {
     async list(): Promise<EntryWithRelations[]> {
-      return unwrap(await client.from('entries').select(ENTRY_SELECT).order('created_at', { ascending: false }).order('sort_order', { referencedTable: 'entry_photos' }));
+      return withPartPhotos(unwrap(await client.from('entries').select(ENTRY_SELECT).order('created_at', { ascending: false }).order('sort_order', { referencedTable: 'entry_photos' })));
     },
     async get(id: string): Promise<EntryWithRelations> {
-      return unwrap(await client.from('entries').select(ENTRY_SELECT).eq('id', id).order('sort_order', { referencedTable: 'entry_photos' }).single());
+      const entry = unwrap<EntryWithRelations>(await client.from('entries').select(ENTRY_SELECT).eq('id', id).order('sort_order', { referencedTable: 'entry_photos' }).single());
+      return (await withPartPhotos([entry]))[0]!;
     },
     async options(): Promise<EntryOption[]> {
       return unwrap(await client.from('entries').select('id,name,part_number').order('name'));

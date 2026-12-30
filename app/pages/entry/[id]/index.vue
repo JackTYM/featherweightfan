@@ -58,6 +58,7 @@ const facts = computed(() => {
     <div class="layout">
       <div class="gallery">
         <img v-if="photos[active]" :src="thumbUrl(photoUrl(photos[active]!.r2_key), 1200)" :alt="`${entry.name}, photo ${active + 1}`" class="main">
+        <LinkedPartPhoto v-else-if="entry.part_id && entry.part_photo" :part-id="entry.part_id" :url="entry.part_photo" />
         <div v-else class="no-photo panel"><FFMonogram :size="64" /><p class="muted">No photographs yet.</p></div>
         <div v-if="photos.length > 1" class="thumbs">
           <button v-for="(p, i) in photos" :key="p.id" type="button" :aria-label="`Show photo ${i + 1}`" :aria-pressed="i === active" @click="active = i">

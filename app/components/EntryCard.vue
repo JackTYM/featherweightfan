@@ -4,7 +4,8 @@ import type { EntryWithRelations } from '#shared/types';
 
 // `to`: undefined = link to the private entry page; null = no link (public profile).
 const props = defineProps<{ entry: EntryWithRelations; to?: string | null }>();
-const cover = computed(() => [...props.entry.entry_photos].sort((a, b) => a.sort_order - b.sort_order)[0]);
+const cover = computed(() => entryCover(props.entry));
+const borrowed = computed(() => !!cover.value && !props.entry.entry_photos.length);
 const value = computed(() => latestValuation(props.entry.valuations));
 const link = computed(() => (props.to === undefined ? `/entry/${props.entry.id}` : props.to));
 </script>
@@ -12,9 +13,10 @@ const link = computed(() => (props.to === undefined ? `/entry/${props.entry.id}`
 <template>
   <article class="card">
     <div class="photo">
-      <img v-if="cover" :src="thumbUrl(photoUrl(cover.r2_key), 480)" :alt="entry.name" loading="lazy">
+      <img v-if="cover" :src="thumbUrl(cover, 480)" :alt="entry.name" :class="{ borrowed }" loading="lazy">
       <div v-else class="no-photo" aria-hidden="true"><FFMonogram :size="44" /></div>
       <span v-if="entry.with_original_box" class="boxed">Boxed</span>
+      <span v-if="borrowed" class="reference">Reference photo</span>
     </div>
     <div class="body">
       <p class="pn">{{ entry.part_number ? `No. ${entry.part_number}` : 'No part #' }}</p>
@@ -38,6 +40,8 @@ const link = computed(() => (props.to === undefined ? `/entry/${props.entry.id}`
 .card:hover::after, .card:focus-within::after { border-color: var(--brass); }
 .photo { position: relative; aspect-ratio: 4 / 3; background: var(--blush-wash); border-bottom: 1px solid var(--rule); }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo img.borrowed { object-fit: scale-down; }
+.reference { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; background: var(--paper); color: var(--ink-soft); border: 1px solid var(--rule); font-size: 0.7rem; }
 .no-photo { height: 100%; display: grid; place-items: center; opacity: 0.6; }
 .boxed { position: absolute; top: 10px; left: 10px; padding: 3px 8px; background: var(--ink); color: var(--ivory); font-size: 0.66rem;
   font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; border: 1px solid var(--brass); }
