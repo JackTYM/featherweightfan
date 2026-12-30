@@ -3,6 +3,7 @@ import type { Valuation } from '#shared/types';
 
 const props = withDefaults(defineProps<{ entryId: string; initial: Valuation[]; readonly?: boolean }>(), { readonly: false });
 const toast = useToast();
+const { ask } = useConfirm();
 const { add, remove } = useValuations();
 const { ensureLiveSession } = useSaveGuard();
 
@@ -12,25 +13,34 @@ const items = ref<Valuation[]>(byNewest(props.initial));
 const form = reactive({ amount: '' as number | '', valued_on: todayIso(), note: '' });
 
 const adding = ref(false);
-async function addOne() {
-  if (adding.value) return;
+/** True when the valuation was added. */
+async function addOne(): Promise<boolean> {
+  if (adding.value) return false;
   adding.value = true; // before any await, so a double click cannot add twice
   try {
     const amount = Number(form.amount);
-    if (form.amount === '' || !Number.isFinite(amount) || amount < 0 || amount > 10_000_000) return toast.error('Enter a value between 0 and 10,000,000, e.g. 45 or 45.50.');
-    if (!(await ensureLiveSession())) return;
+    if (form.amount === '' || !Number.isFinite(amount) || amount < 0 || amount > 10_000_000) {
+      toast.error('Enter a value between 0 and 10,000,000, e.g. 45 or 45.50.');
+      return false;
+    }
+    if (!(await ensureLiveSession())) return false;
     const v = await add(props.entryId, { amount, valued_on: form.valued_on || todayIso(), note: form.note.trim() || null });
     items.value = byNewest([...items.value, v]);
     Object.assign(form, { amount: '', valued_on: todayIso(), note: '' });
+    return true;
   } catch (e) {
     toast.error(errorMessage(e));
+    return false;
   } finally {
     adding.value = false;
   }
 }
 
+// The page's Save button also adds a value that was typed but not added yet.
+defineExpose({ addTyped: async () => form.amount === '' || addOne() });
+
 async function removeOne(v: Valuation) {
-  if (!confirm('Remove this valuation?')) return;
+  if (!(await ask({ title: 'Remove this valuation?', detail: `${formatMoney(v.amount, v.currency)}, ${formatDate(v.valued_on)}`, action: 'Remove valuation' }))) return;
   try {
     await remove(v.id);
     items.value = items.value.filter((x) => x.id !== v.id);

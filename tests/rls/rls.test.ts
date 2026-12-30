@@ -162,6 +162,7 @@ describe('parts tables are server-only', () => {
     expect((await b('parts?select=id')).status).toBeGreaterThanOrEqual(400);
     expect((await b('part_sources?select=id')).status).toBeGreaterThanOrEqual(400);
     expect((await b('part_photos?select=id')).status).toBeGreaterThanOrEqual(400);
+    expect((await b('source_images?select=url')).status).toBeGreaterThanOrEqual(400);
     expect((await post(b, 'parts', { name: 'x' })).status).toBeGreaterThanOrEqual(400);
   });
   it('anonymous callers get nothing', async () => {

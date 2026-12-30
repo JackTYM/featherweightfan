@@ -9,8 +9,8 @@ const wishlist = useWishlist();
 const { ensureLiveSession } = useSaveGuard();
 const PRIORITIES = [{ value: 1, label: 'High' }, { value: 2, label: 'Normal' }, { value: 3, label: 'Low' }] as const;
 
-const items = ref<WishlistItem[]>([]);
-const loading = ref(true);
+const items = usePageCache<WishlistItem[]>('wishlist');
+const loading = ref(true); // also while refreshing: adding one meanwhile could lose it from the list
 const { loadError, handleLoadError } = useLoadError();
 const form = reactive({ part_id: null as string | null, name: '', part_number: '', target_price: '' as number | '', priority: 2 as 1 | 2 | 3, notes: '' });
 
@@ -43,7 +43,7 @@ onMounted(async () => {
   await Promise.all([load(), prefill]);
 });
 
-const sorted = computed(() => [...items.value].sort((a, b) => a.priority - b.priority || b.created_at.localeCompare(a.created_at)));
+const sorted = computed(() => [...(items.value ?? [])].sort((a, b) => a.priority - b.priority || b.created_at.localeCompare(a.created_at)));
 
 const adding = ref(false);
 async function add() {
@@ -52,7 +52,7 @@ async function add() {
   try {
     if (!form.name.trim()) return toast.error('What are you looking for? Add a name.');
     if (!(await ensureLiveSession())) return;
-    items.value.push(await wishlist.add({
+    items.value!.push(await wishlist.add({
       part_id: form.part_id,
       name: form.name.trim(),
       part_number: form.part_number.trim() || null,
@@ -81,7 +81,7 @@ async function setPriority(item: WishlistItem, value: string) {
 async function drop(item: WishlistItem) {
   try {
     await wishlist.remove(item.id);
-    items.value = items.value.filter((x) => x.id !== item.id);
+    items.value = items.value!.filter((x) => x.id !== item.id);
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -103,9 +103,9 @@ async function drop(item: WishlistItem) {
           <select v-model.number="form.priority"><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></select></label>
       </div>
       <label class="field"><span>Notes</span><input v-model="form.notes" type="text" maxlength="2000"></label>
-      <div><button class="btn btn-primary" type="submit" :disabled="adding">Add to wishlist</button></div>
+      <div><button class="btn btn-primary" type="submit" :disabled="adding || !items || loading">Add to wishlist</button></div>
     </form>
-    <p v-if="loading" class="muted">Loading your wishlist…</p>
+    <p v-if="loading && !items" class="muted">Loading your wishlist…</p>
     <LoadError v-else-if="loadError" what="wishlist" :message="loadError" @retry="load" />
     <p v-else-if="!sorted.length" class="muted">Nothing on your wishlist yet.</p>
     <ul v-else class="wish">

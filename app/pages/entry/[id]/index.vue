@@ -3,15 +3,15 @@ import type { EntryWithRelations } from '#shared/types';
 
 const route = useRoute();
 const id = String(route.params.id);
-const { get } = useEntries();
-const entry = ref<EntryWithRelations | null>(null);
-const loading = ref(true);
+const { get, cached } = useEntries();
+const entry = ref<EntryWithRelations | null>(cached.value?.find((x) => x.id === id) ?? null);
+const loading = ref(!entry.value);
 const { loadError, handleLoadError } = useLoadError();
 const active = ref(0);
 useSeoMeta({ title: () => `${entry.value?.name ?? 'Entry'} · FeatherweightFan.com` });
 
 async function load() {
-  loading.value = true;
+  loading.value = !entry.value;
   loadError.value = null;
   try {
     entry.value = await get(id);
@@ -74,7 +74,7 @@ const facts = computed(() => {
         <section v-if="entry.notes" class="panel"><h2 class="eyebrow">Notes</h2><p>{{ entry.notes }}</p></section>
       </div>
     </div>
-    <ValuationHistory :entry-id="id" :initial="entry.valuations" readonly />
+    <ValuationHistory :key="JSON.stringify(entry.valuations)" :entry-id="id" :initial="entry.valuations" readonly />
     <DocumentUploader :entry-id="id" readonly />
     <LinkedEntriesPicker :entry-id="id" readonly />
   </article>

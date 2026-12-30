@@ -2,6 +2,7 @@
 interface PendingPhoto { id: string; part_id: string; r2_key: string; created_at: string; part_name: string; part_number: string | null; username: string | null }
 
 const toast = useToast();
+const { ask } = useConfirm();
 const authedFetch = useAuthedFetch();
 const items = ref<PendingPhoto[]>([]);
 
@@ -15,7 +16,7 @@ onMounted(async () => {
 });
 
 async function review(photo: PendingPhoto, action: 'approve' | 'remove') {
-  if (action === 'remove' && !confirm('Reject and delete this photograph?')) return;
+  if (action === 'remove' && !(await ask({ title: 'Reject and delete this photograph?', action: 'Reject and delete' }))) return;
   try {
     await authedFetch(`/api/admin/part-photos/${photo.id}/${action}`, { method: 'POST' });
     items.value = items.value.filter((p) => p.id !== photo.id);

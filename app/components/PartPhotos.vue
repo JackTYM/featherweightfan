@@ -4,6 +4,7 @@ import { PHOTO_ACCEPT } from '#shared/uploads';
 
 const props = defineProps<{ partId: string; partName: string; photos: PartPhoto[]; shopPhotos: { url: string; shop: string; listing: string }[] }>();
 const toast = useToast();
+const { ask } = useConfirm();
 const { isLoggedIn: sessionKnown } = useAuth();
 const { profile, isAdmin } = useProfile();
 const { ensureLiveSession } = useSaveGuard();
@@ -44,7 +45,7 @@ async function onFile(ev: Event) {
 }
 
 async function takeDown(photo: PartPhoto) {
-  if (!confirm('Remove this photograph from the parts database?')) return;
+  if (!(await ask({ title: 'Remove this photograph from the parts database?', action: 'Remove photo' }))) return;
   try {
     await authedFetch(`/api/admin/part-photos/${photo.id}/remove`, { method: 'POST' });
     removed.value.push(photo.id);

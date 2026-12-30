@@ -62,6 +62,35 @@ test('an entry shows its part’s photo until it has cropped photos of its own',
     await page.getByRole('button', { name: 'Use this crop' }).click();
     await expect(first).not.toHaveAttribute('src', before!);
     await expect(page.getByRole('img', { name: /^Photo \d/ })).toHaveCount(2);
+
+    // Removing things asks first, in our own dialog.
+    const dialog = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Remove photo 2' }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('img', { name: /^Photo \d/ })).toHaveCount(2);
+    await page.getByRole('button', { name: 'Remove photo 2' }).click();
+    await dialog.getByRole('button', { name: 'Remove photo' }).click();
+    await expect(page.getByRole('img', { name: /^Photo \d/ })).toHaveCount(1);
+    const docs = page.getByRole('region', { name: 'Documents' });
+    await docs.getByLabel('Add documents').setInputFiles({ name: 'manual.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    await docs.getByRole('button', { name: 'Remove' }).click();
+    await dialog.getByRole('button', { name: 'Remove document' }).click();
+    await expect(docs.getByText('No documents yet')).toBeVisible();
+
+    // A collection made here holds this entry; Save also adds a value that was only typed.
+    await page.getByLabel('New collection name').fill('Feet');
+    await page.getByRole('button', { name: 'Create and add' }).click();
+    await expect(page.getByRole('button', { name: /^Feet/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('New value (USD)').fill('45');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page).toHaveURL(/\/entry\/[^/]+$/);
+    await expect(page.getByText('$45.00')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByRole('button', { name: 'Delete this entry' }).click();
+    await dialog.getByRole('button', { name: 'Delete entry' }).click();
+    await expect(page).toHaveURL(/\/collection$/);
+    await expect(page.getByTestId('metric-entries')).toHaveText('1');
   } finally {
     await sql`delete from parts where id = ${part!.id}`;
   }

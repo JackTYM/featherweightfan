@@ -35,6 +35,13 @@ export const partPhotos = pgTable('part_photos', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('part_photos_part_idx').on(t.partId)]);
 
+// Our own copy of each photo shown from a source (workers/scraper/src/modules/images.ts). Server-only.
+export const sourceImages = pgTable('source_images', {
+  url: text('url').primaryKey(), // part_sources.image_url
+  r2Key: text('r2_key').notNull(),
+  copiedAt: timestamp('copied_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const partSources = pgTable('part_sources', {
   id: uuid('id').defaultRandom().primaryKey(),
   partId: uuid('part_id').notNull().references(() => parts.id, { onDelete: 'cascade' }),
@@ -43,7 +50,7 @@ export const partSources = pgTable('part_sources', {
   url: text('url').notNull(),
   title: text('title'), // the shop's product name
   variants: jsonb('variants'), // [{ title, sku, price, available, matched }], shops only
-  imageUrl: text('image_url'), // the shop's own photo, shown from its CDN with credit
+  imageUrl: text('image_url'), // the shop's own photo, shown with credit from our copy (source_images)
   retailPrice: numeric('retail_price', { precision: 10, scale: 2 }),
   currency: text('currency').notNull().default('USD'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),

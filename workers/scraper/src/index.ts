@@ -13,7 +13,7 @@ export default {
     return Response.json(await runJob(env, job));
   },
 
-  /** Fires every 5 minutes for an hour (wrangler.toml); each firing runs the next job, and the spare ones do nothing. */
+  /** Fires every 5 minutes for an hour (wrangler.toml); each firing runs the next job. There is room for 12. */
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
     const job = new Date(event.scheduledTime).getUTCMinutes() / 5;
     if (jobs[job]) await runJob(env, job);

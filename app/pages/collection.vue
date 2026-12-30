@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { isCategory, type Category } from '#shared/constants';
 import { computeMetrics, isTidyFilter, matchesSearch, matchesTidyFilter, type TidyFilter } from '#shared/metrics';
-import type { EntryWithRelations } from '#shared/types';
 
 useSeoMeta({ title: 'My Collection · FeatherweightFan.com' });
 const route = useRoute();
 const router = useRouter();
-const { list } = useEntries();
+const { list, cached } = useEntries();
 const { loadError, handleLoadError } = useLoadError();
 
-const entries = ref<EntryWithRelations[]>([]);
-const loading = ref(true);
+const entries = computed(() => cached.value ?? []);
+const loading = ref(!cached.value);
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '');
 watch(() => route.query.q, (v) => { q.value = typeof v === 'string' ? v : ''; });
 watch(q, (v) => {
@@ -35,10 +34,10 @@ const TIDY_LABELS: Record<TidyFilter, string> = {
 };
 
 async function load() {
-  loading.value = true;
+  loading.value = !cached.value;
   loadError.value = null;
   try {
-    entries.value = await list();
+    await list();
   } catch (e) {
     await handleLoadError(e);
   } finally {

@@ -52,6 +52,7 @@ export function useAuth() {
   async function signOut() {
     await client.auth.signOut();
     session.value = null;
+    clearPageCache();
     if (import.meta.client) clearAllDrafts(sessionStorage);
   }
 

@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import type { EntryWithRelations, StudioCollection } from '#shared/types';
-
 useSeoMeta({ title: 'The Studio · FeatherweightFan.com' });
 const toast = useToast();
 const studio = useStudio();
-const { list: listEntries } = useEntries();
+const { list: listEntries, cached: cachedEntries } = useEntries();
 const { ensureLiveSession } = useSaveGuard();
-const collections = ref<StudioCollection[]>([]);
-const entries = ref<EntryWithRelations[]>([]);
+const collections = computed(() => studio.cached.value ?? []);
+const entries = computed(() => cachedEntries.value ?? []);
 const form = reactive({ name: '', description: '' });
-const loading = ref(true);
+const loading = ref(true); // also while refreshing: creating one meanwhile could lose it from the list
 const { loadError, handleLoadError } = useLoadError();
 
 async function load() {
   loading.value = true;
   loadError.value = null;
   try {
-    [collections.value, entries.value] = await Promise.all([studio.list(), listEntries()]);
+    await Promise.all([studio.list(), listEntries()]);
   } catch (e) {
     await handleLoadError(e);
   } finally {
@@ -25,12 +23,6 @@ async function load() {
 }
 onMounted(load);
 
-function cover(c: StudioCollection): string | null {
-  const first = [...c.studio_collection_entries].sort((a, b) => a.sort_order - b.sort_order)[0];
-  const entry = first && entries.value.find((e) => e.id === first.entry_id);
-  return entry ? entryCover(entry) : null;
-}
-
 const creating = ref(false);
 async function createOne() {
   if (creating.value) return;
@@ -38,7 +30,7 @@ async function createOne() {
   try {
     if (!form.name.trim()) return toast.error('Give the collection a name.');
     if (!(await ensureLiveSession())) return;
-    collections.value.push(await studio.create(form.name.trim(), form.description.trim() || null));
+    await studio.create(form.name.trim(), form.description.trim() || null);
     Object.assign(form, { name: '', description: '' });
   } catch (e) {
     toast.error(errorMessage(e));
@@ -58,13 +50,13 @@ async function createOne() {
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
       <div class="form-action"><button class="btn btn-primary" type="submit" :disabled="creating || loading">Create collection</button></div>
     </form>
-    <p v-if="loading" class="muted">Loading…</p>
+    <p v-if="loading && !collections.length" class="muted">Loading…</p>
     <LoadError v-else-if="loadError" what="collections" :message="loadError" @retry="load" />
     <p v-else-if="!collections.length" class="muted">No collections yet. Create your first above.</p>
     <div v-else class="grid">
       <NuxtLink v-for="c in collections" :key="c.id" :to="`/studio/${c.id}`" class="coll">
         <div class="cover">
-          <img v-if="cover(c)" :src="thumbUrl(cover(c)!, 480)" alt="">
+          <img v-if="collectionCover(c, entries)" :src="thumbUrl(collectionCover(c, entries)!, 480)" alt="">
           <FFMonogram v-else :size="48" />
         </div>
         <h2 class="serif">{{ c.name }}</h2>

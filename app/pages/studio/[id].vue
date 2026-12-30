@@ -6,18 +6,25 @@ const route = useRoute();
 const id = String(route.params.id);
 const toast = useToast();
 const studio = useStudio();
-const { list: listEntries } = useEntries();
+const { list: listEntries, cached: cachedEntries } = useEntries();
+const { ask } = useConfirm();
 const { ensureLiveSession } = useSaveGuard();
-const collection = ref<StudioCollection | null>(null);
-const entries = ref<EntryWithRelations[]>([]);
-const form = reactive({ name: '', description: '' });
-const loading = ref(true);
+const collection = ref<StudioCollection | null>(studio.cached.value?.find((c) => c.id === id) ?? null);
+const entries = computed(() => cachedEntries.value ?? []);
+const details = () => ({ name: collection.value?.name ?? '', description: collection.value?.description ?? '' });
+const form = reactive(details());
+const loading = ref(!collection.value || !cachedEntries.value);
+let changed = false; // since opening: a refresh that started earlier must not undo it
 useSeoMeta({ title: () => `${collection.value?.name ?? 'Collection'} · The Studio` });
 
 onMounted(async () => {
   try {
-    [collection.value, entries.value] = await Promise.all([studio.get(id), listEntries()]);
-    Object.assign(form, { name: collection.value.name, description: collection.value.description ?? '' });
+    const [fresh] = await Promise.all([studio.get(id), listEntries()]);
+    if (changed) return;
+    const before = details();
+    const typing = form.name !== before.name || form.description !== before.description;
+    collection.value = fresh;
+    if (!typing) Object.assign(form, details());
   } catch (e) {
     toast.error(errorMessage(e));
   } finally {
@@ -34,6 +41,7 @@ const members = computed(() =>
 const candidates = computed(() => entries.value.filter((e) => !members.value.some((m) => m.id === e.id)));
 
 function setMembers(ids: string[]) {
+  changed = true;
   if (collection.value) collection.value.studio_collection_entries = ids.map((entry_id, sort_order) => ({ entry_id, sort_order }));
 }
 
@@ -42,7 +50,8 @@ async function save() {
   if (!(await ensureLiveSession())) return;
   try {
     await studio.update(id, { name: form.name.trim(), description: form.description.trim() || null });
-    if (collection.value) collection.value.name = form.name.trim();
+    changed = true;
+    if (collection.value) Object.assign(collection.value, { name: form.name.trim(), description: form.description.trim() || null });
     toast.info('Collection saved');
   } catch (e) {
     toast.error(errorMessage(e));
@@ -50,12 +59,14 @@ async function save() {
 }
 
 function forget(entryId: string) {
+  changed = true;
   const c = collection.value;
   if (c) c.studio_collection_entries = c.studio_collection_entries.filter((m) => m.entry_id !== entryId);
 }
 
 /** Shown at once, and taken back out if saving fails. */
 async function add(entry: EntryWithRelations) {
+  changed = true;
   const c = collection.value!;
   const sort_order = nextSortOrder(c.studio_collection_entries);
   c.studio_collection_entries = [...c.studio_collection_entries, { entry_id: entry.id, sort_order }];
@@ -92,7 +103,7 @@ async function drop(entryId: string) {
 }
 
 async function destroy() {
-  if (!confirm(`Delete the collection "${collection.value?.name}"? Your entries stay in your catalogue.`)) return;
+  if (!(await ask({ title: `Delete the collection “${collection.value?.name}”?`, detail: 'Your entries stay in your catalogue.', action: 'Delete collection' }))) return;
   try {
     await studio.remove(id);
     await navigateTo('/studio');

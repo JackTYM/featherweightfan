@@ -6,6 +6,8 @@ const route = useRoute();
 const toast = useToast();
 const id = String(route.params.id);
 const { get, update, remove } = useEntries();
+const { ask } = useConfirm();
+const valuations = ref<{ addTyped: () => Promise<boolean> } | null>(null);
 const { ensureLiveSession } = useSaveGuard();
 
 const entry = ref<EntryWithRelations | null>(null);
@@ -42,8 +44,10 @@ async function save() {
     const problem = validateDraft(draft);
     if (problem) return toast.error(problem);
     if (!(await ensureLiveSession())) return;
+    if (!(await valuations.value!.addTyped())) return;
     await update(id, draftToRow(draft));
     clearDraft();
+    await get(id).catch(() => {}); // so the next page shows the new details straight away
     toast.info('Saved');
     await navigateTo(`/entry/${id}`);
   } catch (e) {
@@ -54,7 +58,8 @@ async function save() {
 }
 
 async function destroy() {
-  if (deleting.value || !entry.value || !confirm(`Delete "${entry.value.name}" with its photographs and documents? This cannot be undone.`)) return;
+  if (deleting.value || !entry.value) return;
+  if (!(await ask({ title: `Delete “${entry.value.name}”?`, detail: 'Its photographs, valuations and documents are deleted too. This cannot be undone.', action: 'Delete entry' }))) return;
   deleting.value = true;
   try {
     if (!(await ensureLiveSession())) return;
@@ -82,20 +87,21 @@ async function destroy() {
     <p v-if="restored" class="muted" role="status">Restored your unsaved changes. <button type="button" class="link-button" @click="discardDraft">Discard draft</button></p>
     <DecoDivider />
     <PhotoUploader :entry-id="id" :initial="entry.entry_photos" :part-id="draft.part_id" :part-photo="covers[draft.part_id ?? ''] ?? null" />
-    <form class="panel stack" @submit.prevent="save">
-      <EntryForm v-model="draft" />
-      <div class="row"><button class="btn btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button></div>
-    </form>
-    <ValuationHistory :entry-id="id" :initial="entry.valuations" />
+    <form id="entry-form" class="panel" @submit.prevent="save"><EntryForm v-model="draft" /></form>
+    <ValuationHistory ref="valuations" :entry-id="id" :initial="entry.valuations" />
     <DocumentUploader :entry-id="id" />
     <LinkedEntriesPicker :entry-id="id" />
-    <StudioMembership :entry-id="id" :initial="entry.studio_collection_entries.map((s) => s.collection_id)" />
-    <div class="panel"><button class="btn" type="button" :disabled="deleting" @click="destroy">Delete this entry</button></div>
+    <StudioMembership :entry-id="id" />
+    <div class="save-bar row">
+      <button class="btn btn-primary" type="submit" form="entry-form" :disabled="saving || deleting">{{ saving ? 'Saving…' : 'Save changes' }}</button>
+      <button class="btn btn-quiet" type="button" :disabled="saving || deleting" @click="destroy">{{ deleting ? 'Deleting…' : 'Delete this entry' }}</button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .entry-page { max-width: 900px; }
-.head { justify-content: space-between; }
+.head, .save-bar { justify-content: space-between; }
+.save-bar { position: sticky; bottom: 0; z-index: 5; padding: 14px 20px; background: var(--paper); border: 1px solid var(--rule); border-top-color: var(--brass); box-shadow: var(--shadow-card); }
 h1 { font-size: 2.4rem; }
 </style>

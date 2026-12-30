@@ -54,8 +54,8 @@ test('member offers a part photo, admin approves it, then removes it', async ({ 
 
     await page.goto(`/parts/${part!.id}?fresh`);
     await expect(page.getByRole('img', { name: /photo 1/ })).toBeVisible();
-    page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Remove photo 1' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove photo' }).click();
     await expect(page.getByRole('img', { name: /photo 1/ })).toHaveCount(0);
     expect(await sql`select 1 from part_photos where id = ${row!.id}`).toEqual([]);
   } finally {

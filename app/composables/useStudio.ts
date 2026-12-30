@@ -4,15 +4,22 @@ const COLLECTION_SELECT = '*, studio_collection_entries(entry_id, sort_order)';
 
 export function useStudio() {
   const client = useNeonClient();
+  const cached = usePageCache<StudioCollection[]>('studio');
   return {
+    cached,
     async list(): Promise<StudioCollection[]> {
-      return unwrap(await client.from('studio_collections').select(COLLECTION_SELECT).order('created_at'));
+      const collections = unwrap<StudioCollection[]>(await client.from('studio_collections').select(COLLECTION_SELECT).order('created_at'));
+      cached.value = collections;
+      return collections;
     },
     async get(id: string): Promise<StudioCollection> {
-      return unwrap(await client.from('studio_collections').select(COLLECTION_SELECT).eq('id', id).single());
+      const row = unwrap<StudioCollection>(await client.from('studio_collections').select(COLLECTION_SELECT).eq('id', id).single());
+      cached.value = putRow(cached.value, row);
+      return cached.value?.find((c) => c.id === id) ?? row; // the cached one, so later changes reach the list too
     },
     async create(name: string, description: string | null): Promise<StudioCollection> {
       const row = unwrap<StudioCollection>(await client.from('studio_collections').insert({ name, description }).select().single());
+      cached.value?.push({ ...row, studio_collection_entries: [] });
       return { ...row, studio_collection_entries: [] };
     },
     async update(id: string, patch: { name: string; description: string | null }): Promise<void> {
@@ -20,6 +27,7 @@ export function useStudio() {
     },
     async remove(id: string): Promise<void> {
       unwrap(await client.from('studio_collections').delete().eq('id', id));
+      cached.value = cached.value?.filter((c) => c.id !== id) ?? null;
     },
     async addEntry(collectionId: string, entryId: string, sortOrder: number): Promise<void> {
       unwrap(await client.from('studio_collection_entries').insert({ collection_id: collectionId, entry_id: entryId, sort_order: sortOrder }));

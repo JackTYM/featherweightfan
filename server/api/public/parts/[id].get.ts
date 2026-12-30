@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     from part_photos ph left join profiles pr on pr.id = ph.user_id
     where ph.part_id = ${id} and ph.approved_at is not null order by ph.approved_at, ph.id`;
   const shopPhotos = await sql`
-    select source, image_url, url from part_shop_photos where part_id = ${id} order by source, external_id`;
+    select source, coalesce(${photoBase(event)}::text || '/' || r2_key, image_url) as image_url, url from part_shop_photos where part_id = ${id} order by source, external_id`;
   setHeader(event, 'cache-control', 'public, max-age=300');
   return { part, sources, photos, shopPhotos };
 });

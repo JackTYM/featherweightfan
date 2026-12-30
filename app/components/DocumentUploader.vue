@@ -4,6 +4,7 @@ import { PHOTO_ACCEPT } from '#shared/uploads';
 
 const props = withDefaults(defineProps<{ entryId: string; readonly?: boolean }>(), { readonly: false });
 const toast = useToast();
+const { ask } = useConfirm();
 const { list, add, remove } = useDocuments();
 const { ensureLiveSession } = useSaveGuard();
 const docs = ref<EntryDocument[]>([]);
@@ -36,7 +37,7 @@ async function onFiles(ev: Event) {
 }
 
 async function drop(doc: EntryDocument) {
-  if (!confirm(`Remove "${doc.filename}"?`)) return;
+  if (!(await ask({ title: `Remove “${doc.filename}”?`, detail: 'The file is deleted for good.', action: 'Remove document' }))) return;
   try {
     await remove(doc);
     docs.value = docs.value.filter((d) => d.id !== doc.id);

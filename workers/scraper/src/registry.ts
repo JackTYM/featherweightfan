@@ -1,4 +1,5 @@
 import { chartModule } from './modules/featherweight-chart';
+import { imagesModule } from './modules/images';
 import { createShopifyModule } from './modules/shopify';
 import type { Env, ScraperModule, SourceRunResult } from './types';
 
@@ -27,6 +28,7 @@ export const modules: ScraperModule[] = [
     skipPrefixes: [],
     enabled: true, // robots.txt checked 2026-12-21 (Task 25 Step 5): User-agent: * does not disallow /collections/<handle>/products.json
   }),
+  imagesModule,
 ];
 
 /**

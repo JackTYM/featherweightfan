@@ -4,6 +4,7 @@ import type { EntryPhoto } from '#shared/types';
 
 const props = defineProps<{ entryId: string; initial: EntryPhoto[]; partId: string | null; partPhoto: string | null }>();
 const toast = useToast();
+const { ask } = useConfirm();
 const { add, remove, replace, reorder } = usePhotos();
 const { ensureLiveSession } = useSaveGuard();
 const photos = ref<EntryPhoto[]>([...props.initial].sort((a, b) => a.sort_order - b.sort_order));
@@ -56,7 +57,7 @@ async function move(i: number, j: number) {
 }
 
 async function drop(photo: EntryPhoto) {
-  if (!confirm('Remove this photograph?')) return;
+  if (!(await ask({ title: 'Remove this photograph?', detail: 'The file is deleted for good.', action: 'Remove photo' }))) return;
   try {
     await remove(photo);
     photos.value = photos.value.filter((p) => p.id !== photo.id);

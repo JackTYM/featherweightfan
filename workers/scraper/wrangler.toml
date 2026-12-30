@@ -8,5 +8,10 @@ compatibility_flags = ["nodejs_compat"]
 [triggers]
 crons = ["*/5 3 * * 1"]
 
+# Copies of the shops' photos go here, under sources/.
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "featherweightfan-images"
+
 [observability]
 enabled = true

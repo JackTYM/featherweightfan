@@ -59,6 +59,7 @@ export interface SourceRunResult {
 export interface Env {
   DATABASE_URL: string;
   SCRAPER_RUN_TOKEN: string;
+  IMAGES: R2Bucket;
 }
 
 export interface ScraperModule {
