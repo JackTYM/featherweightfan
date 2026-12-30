@@ -94,6 +94,7 @@ export interface WishlistItem {
   target_price: number | string | null;
   notes: string | null;
   priority: 1 | 2 | 3;
+  photo_key: string | null;
   created_at: string;
 }
 

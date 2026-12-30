@@ -3,8 +3,6 @@ import type { Entry, EntryRowInput, EntryWithRelations } from '#shared/types';
 const ENTRY_SELECT =
   '*, valuations(id,amount,currency,valued_on,note,created_at), entry_photos(id,r2_key,sort_order,caption), studio_collection_entries(collection_id)';
 
-export interface EntryOption { id: string; name: string; part_number: string | null }
-
 export function useEntries() {
   const client = useNeonClient();
   const { removeObject } = useR2Upload();
@@ -28,9 +26,6 @@ export function useEntries() {
       const full = (await withPartPhotos([entry]))[0]!;
       cached.value = putRow(cached.value, full);
       return full;
-    },
-    async options(): Promise<EntryOption[]> {
-      return unwrap(await client.from('entries').select('id,name,part_number').order('name'));
     },
     async create(row: EntryRowInput): Promise<Entry> {
       return unwrap(await client.from('entries').insert(row).select().single());

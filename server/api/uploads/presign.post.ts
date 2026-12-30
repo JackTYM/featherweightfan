@@ -22,6 +22,9 @@ export default defineEventHandler(async (event) => {
     if (kind === 'part-photo') {
       const part = await sql`select 1 from parts where id = ${targetId}`;
       if (part.length === 0) throw createError({ statusCode: 404, message: 'Part not found.' });
+    } else if (kind === 'wishlist-photo') {
+      const owned = await sql`select 1 from wishlist_items where id = ${targetId} and user_id = ${userId}`;
+      if (owned.length === 0) throw createError({ statusCode: 403, message: 'You can only add photos to your own wishlist.' });
     } else {
       const owned = await sql`select 1 from entries where id = ${targetId} and user_id = ${userId}`;
       if (owned.length === 0) throw createError({ statusCode: 403, message: 'You can only add files to your own entries.' });

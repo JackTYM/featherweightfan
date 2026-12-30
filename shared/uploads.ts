@@ -1,7 +1,7 @@
 import { isUuid } from './ids';
 
-export type UploadKind = 'photo' | 'document' | 'avatar' | 'part-photo';
-export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar', 'part-photo'];
+export type UploadKind = 'photo' | 'document' | 'avatar' | 'part-photo' | 'wishlist-photo';
+export const UPLOAD_KINDS: readonly UploadKind[] = ['photo', 'document', 'avatar', 'part-photo', 'wishlist-photo'];
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DOCUMENT_TYPES = ['application/pdf', ...PHOTO_TYPES] as const;
@@ -39,7 +39,7 @@ export function sanitizeFilename(filename: string): string {
   return cleaned.slice(0, 200) || 'file';
 }
 
-/** `targetId` is the entry the file belongs to, or the part for a part-photo. */
+/** `targetId` is the entry the file belongs to, the part for a part-photo, or the item for a wishlist-photo. */
 export function objectKey(userId: string, kind: UploadKind, targetId: string | null, filename: string, id: string): string {
   const name = `${id}-${sanitizeFilename(filename)}`;
   return kind === 'avatar' ? `${userId}/avatar/${name}` : `${userId}/${targetId}/${name}`;

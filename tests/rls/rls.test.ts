@@ -129,6 +129,10 @@ describe('B cannot change A', () => {
     expect((await post(b, 'studio_collection_entries', { collection_id: bCollection, entry_id: aEntry })).status).toBeGreaterThanOrEqual(400);
     expect((await post(b, 'studio_collection_entries', { collection_id: aCollection, entry_id: bEntry })).status).toBeGreaterThanOrEqual(400);
   });
+  it('can only give a wishlist item a photo from their own folder', async () => {
+    expect((await post(b, 'wishlist_items', { name: 'x', photo_key: `${aId}/x/f.jpg` })).status).toBeGreaterThanOrEqual(400);
+    expect((await post(b, 'wishlist_items', { name: 'x', photo_key: `${bId}/x/f.jpg` })).status).toBe(201);
+  });
   it('cannot create rows owned by A', async () => {
     expect((await post(b, 'entries', { name: 'planted', user_id: aId })).status).toBeGreaterThanOrEqual(400);
     expect((await post(b, 'wishlist_items', { name: 'planted', user_id: aId })).status).toBeGreaterThanOrEqual(400);

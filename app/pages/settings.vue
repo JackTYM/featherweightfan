@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { PHOTO_ACCEPT, ownedAvatarKey } from '#shared/uploads';
-
 useSeoMeta({ title: 'Settings · FeatherweightFan.com' });
 const toast = useToast();
 const { session, signOut } = useAuth();
 const { profile, create, update, reset } = useProfile();
-const { upload, removeObject } = useR2Upload();
 const setup = computed(() => !profile.value);
 const form = reactive({
   username: profile.value?.username ?? '',
@@ -14,7 +11,7 @@ const form = reactive({
   is_public: profile.value?.is_public ?? false,
 });
 const saving = ref(false);
-const uploadingAvatar = ref(false);
+const saves = ref(0);
 
 async function save() {
   saving.value = true;
@@ -30,38 +27,12 @@ async function save() {
         bio: form.bio.trim() || null,
         is_public: form.is_public,
       });
-      toast.info('Profile saved');
+      saves.value++;
     }
   } catch (e) {
     toast.error(errorMessage(e));
   } finally {
     saving.value = false;
-  }
-}
-
-async function onAvatar(ev: Event) {
-  const input = ev.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file || uploadingAvatar.value) return;
-  uploadingAvatar.value = true;
-  try {
-    const previousUrl = profile.value?.avatar_url;
-    const { publicUrl, key } = await upload('avatar', null, file);
-    try {
-      await update({ avatar_url: publicUrl });
-    } catch (e) {
-      await removeObject(key).catch(() => {}); // best effort: the new object is unreferenced
-      throw e;
-    }
-    toast.info('Avatar updated');
-    // Best effort: drop the replaced avatar, but only if it is one of ours.
-    const oldKey = ownedAvatarKey(String(profile.value?.id), previousUrl, useRuntimeConfig().public.r2PublicBaseUrl as string);
-    if (oldKey && oldKey !== key) await removeObject(oldKey).catch(() => {});
-  } catch (e) {
-    toast.error(errorMessage(e));
-  } finally {
-    uploadingAvatar.value = false;
-    input.value = '';
   }
 }
 
@@ -103,13 +74,11 @@ async function logout() {
         </p>
       </template>
       <div class="row">
-        <button class="btn btn-primary" type="submit" :disabled="saving">{{ setup ? 'Continue' : 'Save profile' }}</button>
+        <SaveButton :label="setup ? 'Continue' : 'Save profile'" :saving="saving" :saves="saves" />
       </div>
     </form>
-    <div v-if="!setup" class="panel stack">
-      <label class="field"><span>Avatar</span><input type="file" :accept="PHOTO_ACCEPT" :disabled="uploadingAvatar" @change="onAvatar"></label>
-      <div><button class="btn" type="button" @click="logout">Sign out</button></div>
-    </div>
+    <AvatarEditor v-if="!setup" />
+    <div v-if="!setup"><button class="btn" type="button" @click="logout">Sign out</button></div>
   </section>
 </template>
 

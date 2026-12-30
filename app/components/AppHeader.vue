@@ -29,8 +29,8 @@ function search() {
         <template v-if="isLoggedIn">
           <NuxtLink to="/collection">My Collection</NuxtLink>
           <NuxtLink to="/studio">The Studio</NuxtLink>
-          <NuxtLink to="/parts">Parts Database</NuxtLink>
           <NuxtLink to="/wishlist">Wishlist</NuxtLink>
+          <NuxtLink to="/parts">Parts Database</NuxtLink>
           <NuxtLink v-if="isAdmin" to="/admin/contributions">Moderation</NuxtLink>
         </template>
         <NuxtLink v-else to="/parts">Parts Database</NuxtLink>

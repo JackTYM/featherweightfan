@@ -24,11 +24,11 @@ useSeoMeta({
 <template>
   <div class="stack">
     <header class="row who">
-      <img v-if="profile.avatar_url" :src="thumbUrl(profile.avatar_url, 160)" alt="" class="avatar">
+      <UserAvatar :url="profile.avatar_url" :name="profile.display_name" :size="84" />
       <div>
         <p class="eyebrow">A collection by</p>
         <h1 class="display">{{ profile.display_name }}</h1>
-        <p class="muted">@{{ profile.username }} · {{ metrics.entryCount }} entries</p>
+        <p class="muted">@{{ profile.username }} · {{ metrics.entryCount }} {{ metrics.entryCount === 1 ? 'entry' : 'entries' }}</p>
       </div>
     </header>
     <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
@@ -55,7 +55,6 @@ useSeoMeta({
 
 <style scoped>
 .who { gap: 18px; }
-.avatar { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brass); }
 h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .bio { max-width: 680px; }
 .coll { font-size: 1.4rem; font-weight: 600; }

@@ -45,16 +45,22 @@ function setMembers(ids: string[]) {
   if (collection.value) collection.value.studio_collection_entries = ids.map((entry_id, sort_order) => ({ entry_id, sort_order }));
 }
 
+const saving = ref(false);
+const saves = ref(0);
 async function save() {
+  if (saving.value) return;
   if (!form.name.trim()) return toast.error('Give the collection a name.');
-  if (!(await ensureLiveSession())) return;
+  saving.value = true;
   try {
+    if (!(await ensureLiveSession())) return;
     await studio.update(id, { name: form.name.trim(), description: form.description.trim() || null });
     changed = true;
     if (collection.value) Object.assign(collection.value, { name: form.name.trim(), description: form.description.trim() || null });
-    toast.info('Collection saved');
+    saves.value++;
   } catch (e) {
     toast.error(errorMessage(e));
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -122,7 +128,7 @@ async function destroy() {
     <form class="panel form-grid" @submit.prevent="save">
       <label class="field"><span>Name</span><input v-model="form.name" type="text" maxlength="200"></label>
       <label class="field"><span>Description</span><input v-model="form.description" type="text" maxlength="2000"></label>
-      <div class="form-action"><button class="btn" type="submit">Save</button></div>
+      <div class="form-action"><SaveButton label="Save" :saving="saving" :saves="saves" /></div>
     </form>
     <ol v-if="members.length" class="members" aria-label="Entries in this collection">
       <li v-for="(e, i) in members" :key="e.id">

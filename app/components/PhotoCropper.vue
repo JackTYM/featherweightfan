@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Drag / zoom cropper, after the one in corvette-positraction. The frame has the shape of the entry cards.
-const props = defineProps<{ src: string; filename: string; title: string }>();
+// `round` is for avatars: a square with the circle that will show.
+const props = defineProps<{ src: string; filename: string; title: string; round?: boolean }>();
 const emit = defineEmits<{ close: []; whole: []; crop: [file: File] }>();
 
 const MAX_ZOOM = 4;
@@ -117,7 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fit));
   <dialog ref="dialog" aria-labelledby="crop-heading" @cancel.prevent="emit('close')">
     <div class="stack">
       <h2 id="crop-heading" class="eyebrow">{{ title }}</h2>
-      <div ref="frameEl" class="frame" tabindex="0" role="group" aria-label="Photo position. Use the arrow keys to move the photo."
+      <div ref="frameEl" class="frame" :class="{ round }" tabindex="0" role="group" aria-label="Photo position. Use the arrow keys to move the photo."
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @wheel.prevent="onWheel"
         @keydown.left.prevent="nudge(12, 0)" @keydown.right.prevent="nudge(-12, 0)" @keydown.up.prevent="nudge(0, 12)" @keydown.down.prevent="nudge(0, -12)">
         <img ref="imgEl" :src="src || undefined" alt="" crossorigin="anonymous" draggable="false" :class="{ ready }"
@@ -130,7 +131,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fit));
       <p class="muted hint">Drag to move. Pinch, scroll or slide to zoom.</p>
       <div class="row actions">
         <button type="button" class="btn btn-quiet" @click="emit('close')">Cancel</button>
-        <button type="button" class="btn" :disabled="!ready" @click="emit('whole')">Keep whole photo</button>
+        <button v-if="!round" type="button" class="btn" :disabled="!ready" @click="emit('whole')">Keep whole photo</button>
         <button type="button" class="btn btn-primary" :disabled="!ready || failed" @click="confirm">Use this crop</button>
       </div>
     </div>
@@ -141,6 +142,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', fit));
 dialog { width: min(560px, calc(100vw - 24px)); padding: 20px; background: var(--paper); color: var(--ink); border: 1px solid var(--brass); border-radius: var(--radius); }
 dialog::backdrop { background: rgb(28 28 26 / 0.6); }
 .frame { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: var(--blush-wash); border: 1px solid var(--rule); touch-action: none; cursor: grab; }
+.frame.round { max-width: 340px; margin: 0 auto; aspect-ratio: 1; }
+.frame.round::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgb(28 28 26 / 0.5); pointer-events: none; }
 .frame:active { cursor: grabbing; }
 .frame img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; visibility: hidden; user-select: none; -webkit-user-drag: none; }
 .frame img.ready { visibility: visible; }

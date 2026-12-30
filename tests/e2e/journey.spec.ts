@@ -51,8 +51,9 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await page.goto('/settings');
   await page.getByLabel('Share my collection publicly').check();
   await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByText('Profile saved')).toBeVisible();
-  await page.getByLabel(/^Avatar/).setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await expect(page.getByRole('button', { name: 'Saved ✓' })).toBeVisible();
+  await page.getByLabel('Choose a photo').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await page.getByRole('button', { name: 'Use this crop' }).click();
   await expect(page.getByText('Avatar updated')).toBeVisible();
   await expectNoLocation(request, page.getByRole('banner').locator('img[src*="/avatar/"]'));
 
@@ -61,5 +62,6 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await anonPage.goto(`/u/${username}`);
   await expect(anonPage.getByRole('heading', { name: 'Adjustable Hemmer' })).toBeVisible();
   await expect(anonPage.getByRole('heading', { name: 'Hemmers' })).toBeVisible();
+  await expect(anonPage.locator('main img[src*="/avatar/"], .who img[src*="/avatar/"]').first()).toBeVisible();
   await anon.close();
 });

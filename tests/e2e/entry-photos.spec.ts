@@ -77,6 +77,12 @@ test('an entry shows its part’s photo until it has cropped photos of its own',
     await dialog.getByRole('button', { name: 'Remove document' }).click();
     await expect(docs.getByText('No documents yet')).toBeVisible();
 
+    const linked = page.getByRole('region', { name: 'Linked entries' });
+    await linked.getByLabel('Link note').fill('came in this box');
+    await linked.getByRole('button', { name: /^Add Entry photo test/ }).click();
+    await expect(linked.getByText('came in this box')).toBeVisible();
+    await expect(linked.getByText('Every other entry is already linked.')).toBeVisible();
+
     // A collection made here holds this entry; Save also adds a value that was only typed.
     await page.getByLabel('New collection name').fill('Feet');
     await page.getByRole('button', { name: 'Create and add' }).click();

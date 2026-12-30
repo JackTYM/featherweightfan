@@ -11,5 +11,6 @@ export const wishlistItems = pgTable('wishlist_items', {
   targetPrice: numeric('target_price', { precision: 10, scale: 2 }),
   notes: text('notes'),
   priority: integer('priority').notNull().default(2), // 1 high, 2 normal, 3 low
+  photoKey: text('photo_key'), // the collector's own picture; without one the linked part's is shown
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('wishlist_items_user_idx').on(t.userId)]);
