@@ -26,9 +26,12 @@ const facts = computed(() => {
   ].filter(([, v]) => v) as [string, string][];
 });
 
-useSeoMeta({
-  title: () => `${part.value.name}${part.value.part_number ? ` (No. ${part.value.part_number})` : ''} · Parts Database`,
+const heading = () => `${part.value.name}${part.value.part_number ? ` (No. ${part.value.part_number})` : ''}`;
+useShareCard({
+  title: () => `${heading()} · Parts Database`,
+  heading,
   description: () => `${part.value.name}: Singer Featherweight part${part.value.part_number ? ` No. ${part.value.part_number}` : ''}, with sources and collector notes.`,
+  photo: data.value.photos[0] ? photoUrl(data.value.photos[0].r2_key) : shopPhotos.value[0]?.url,
 });
 </script>
 

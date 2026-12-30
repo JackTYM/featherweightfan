@@ -15,9 +15,12 @@ const entries = computed(() => data.value!.entries);
 const metrics = computed(() => computeMetrics(entries.value));
 const entryName = (id: string) => entries.value.find((e) => e.id === id)?.name ?? '';
 
-useSeoMeta({
-  title: () => `${profile.value.display_name}'s Featherweight collection · FeatherweightFan.com`,
-  description: () => `${metrics.value.entryCount} Singer Featherweight parts and attachments collected by ${profile.value.display_name}.`,
+const heading = () => `${profile.value.display_name}'s Featherweight collection`;
+useShareCard({
+  title: () => `${heading()} · FeatherweightFan.com`,
+  heading,
+  description: () => `${metrics.value.entryCount} Singer Featherweight ${metrics.value.entryCount === 1 ? 'piece' : 'pieces'} collected by ${profile.value.display_name}.`,
+  photo: entries.value.map(entryCover).find(Boolean) ?? profile.value.avatar_url,
 });
 </script>
 

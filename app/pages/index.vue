@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { PartSummary } from '#shared/types';
 
-useSeoMeta({
-  title: 'FeatherweightFan.com · A home for Singer Featherweight collectors',
-  description: 'Catalogue your Singer Featherweight 221 and 222 attachments, parts and accessories, with photographs, values over time, original boxes and collections, backed by an open parts database.',
-  ogTitle: 'FeatherweightFan.com',
-  ogDescription: 'A home for Singer Featherweight collectors.',
+useShareCard({
+  title: () => 'FeatherweightFan.com · A home for Singer Featherweight collectors',
+  heading: () => 'FeatherweightFan.com · A home for Singer Featherweight collectors',
+  description: () => 'Catalogue your Singer Featherweight 221 and 222 attachments, parts and accessories, with photographs, values over time, original boxes and collections, backed by an open parts database.',
 });
 const { isLoggedIn } = useAuth();
 onMounted(() => {

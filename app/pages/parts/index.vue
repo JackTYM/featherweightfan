@@ -17,9 +17,10 @@ function setParam(key: string, value: string | number | undefined) {
   router.push({ query: { ...route.query, [key]: value || undefined, ...(key === 'offset' ? {} : { offset: undefined }) } });
 }
 
-useSeoMeta({
-  title: 'Parts Database · FeatherweightFan.com',
-  description: 'An open, community-curated database of Singer Featherweight 221 and 222 parts, attachments and accessories, with part numbers and source links.',
+useShareCard({
+  title: () => 'Parts Database · FeatherweightFan.com',
+  heading: () => 'Singer Featherweight Parts Database',
+  description: () => 'An open, community-curated database of Singer Featherweight 221 and 222 parts, attachments and accessories, with part numbers and source links.',
 });
 </script>
 

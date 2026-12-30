@@ -45,6 +45,16 @@ export default defineNuxtConfig({
       meta: [
         { name: 'theme-color', content: '#1C1C1A' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        // Link previews. Public pages replace these with their own (useShareCard); every card image is 1200×630.
+        { property: 'og:site_name', content: 'FeatherweightFan.com' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: 'FeatherweightFan.com' },
+        { property: 'og:description', content: 'A home for Singer Featherweight collectors.' },
+        { property: 'og:image', content: 'https://featherweightfan.com/og.jpg' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'FeatherweightFan.com: a home for Singer Featherweight collectors' },
+        { name: 'twitter:card', content: 'summary_large_image' },
       ],
     },
   },

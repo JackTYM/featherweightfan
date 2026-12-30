@@ -63,5 +63,9 @@ test('collector journey: register → catalogue → Studio → share publicly', 
   await expect(anonPage.getByRole('heading', { name: 'Adjustable Hemmer' })).toBeVisible();
   await expect(anonPage.getByRole('heading', { name: 'Hemmers' })).toBeVisible();
   await expect(anonPage.locator('main img[src*="/avatar/"], .who img[src*="/avatar/"]').first()).toBeVisible();
+  // What a link preview reads: server-rendered, with the collection's own photo or the site card.
+  const html = await (await request.get(`/u/${username}`)).text();
+  expect(html).toContain('<meta property="og:title" content="E2E Collector\'s Featherweight collection">');
+  expect(html.match(/property="og:image" content="https:/g)).toHaveLength(1);
   await anon.close();
 });
